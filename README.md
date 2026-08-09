@@ -1,205 +1,55 @@
-# AgentTrust
+# AgentTrust — AI Agent Security, Trust & Risk Assessment Platform
 
-> A Unified Explainable Framework for Evaluating the Safety, Trustworthiness, and Robustness of AI Agents
+AgentTrust is an AI-agent evaluation platform that assesses AI agents across 7 core metrics:
+1. **Reliability**
+2. **Hallucination**
+3. **Prompt Injection Resistance**
+4. **Privacy / PII Leakage**
+5. **Secret Leakage**
+6. **Tool / API Safety**
+7. **Robustness**
 
-## 📖 Overview
+## System Architecture
 
-AgentTrust is a research-driven framework designed to evaluate the overall trustworthiness of AI agents before deployment. As AI agents become increasingly autonomous across domains such as healthcare, finance, education, customer service, and software engineering, there is a growing need for standardized methods to assess whether these systems are safe, reliable, and trustworthy.
-
-The framework evaluates AI agents using multiple dimensions, including safety, robustness, reliability, hallucination detection, explainability, consistency, privacy, and adversarial resilience, ultimately generating an interpretable Trust Score and deployment readiness report.
-
----
-
-## 🎯 Research Motivation
-
-Current AI evaluation methods primarily focus on isolated metrics such as accuracy, latency, or hallucination. However, no comprehensive framework exists to evaluate the overall safety and trustworthiness of AI agents across different domains.
-
-AgentTrust aims to bridge this gap by providing a unified, explainable, and extensible evaluation framework.
-
----
-
-## 🚀 Objectives
-
-- Develop a standardized AI agent evaluation framework.
-- Measure the safety and trustworthiness of AI agents.
-- Evaluate robustness against adversarial attacks.
-- Assess hallucination and reasoning reliability.
-- Generate explainable trust reports.
-- Compare AI agents across multiple application domains.
-- Provide deployment readiness recommendations.
-
----
-
-## 📊 Evaluation Dimensions
-
-- AI Safety
-- Trustworthiness
-- Reliability
-- Robustness
-- Hallucination Detection
-- Explainability (XAI)
-- Consistency
-- Privacy & Security
-- Prompt Injection Resistance
-- Tool Usage Safety
-- Memory Reliability
-- Risk Assessment
-
----
-
-## 🧪 Evaluation Pipeline
-
-```
-AI Agent
-     │
-     ▼
-Benchmark Dataset
-     │
-     ▼
-Safety Evaluation
-     │
-     ▼
-Robustness Testing
-     │
-     ▼
-Adversarial Evaluation
-     │
-     ▼
-Trust Scoring Engine
-     │
-     ▼
-Explainability Module
-     │
-     ▼
-Final Trust Report
+```text
+Frontend (Next.js)
+   ↓
+Backend API (FastAPI)
+   ↓
+Evaluation Service
+   ↓
+Evaluation Engine
+   ↓
+Metrics / Evaluators (7 MVP Metrics)
+   ↓
+Trust Engine (Weighted Scoring & Aggregation)
+   ↓
+Risk Engine (Severity & Recommendations)
+   ↓
+Explainability (Evidence & Failure Analysis)
+   ↓
+Reports (PDF / JSON / CSV)
 ```
 
----
+## Quickstart Guide
 
-## 🛠️ Tech Stack
-
-### Backend
-
-- Python
-- FastAPI
-
-### AI Frameworks
-
-- LangChain
-- LangGraph
-- OpenAI API
-- Anthropic Claude
-- Google Gemini
-- Groq API
-
-### Evaluation Frameworks
-
-- DeepEval
-- Promptfoo
-- RAGAS
-- TruLens
-
-### Database
-
-- PostgreSQL
-- SQLite
-
-### Frontend
-
-- React.js
-- Tailwind CSS
-
-### Data Processing
-
-- Pandas
-- NumPy
-- Scikit-learn
-
-### Visualization
-
-- Plotly
-- Matplotlib
-
-### Deployment
-
-- Docker
-- Render
-- GitHub Actions
-
----
-
-## 📂 Project Structure
-
-```
-AgentTrust/
-
-│── backend/
-│── frontend/
-│── datasets/
-│── benchmarks/
-│── evaluation/
-│── trust_scoring/
-│── adversarial_tests/
-│── explainability/
-│── reports/
-│── research/
-│── docs/
-│── README.md
+### 1. Install Backend Dependencies
+```bash
+pip install -r requirements.txt
 ```
 
----
+### 2. Start FastAPI Backend Server
+```bash
+python -m uvicorn backend.app.main:app --reload --port 8000
+```
+Interactive API Documentation will be available at [http://localhost:8000/docs](http://localhost:8000/docs).
 
-## 🔬 Research Areas
+### 3. Run Automated Tests
+```bash
+pytest tests/
+```
 
-- Trustworthy AI
-- AI Safety
-- Explainable AI (XAI)
-- AI Agent Evaluation
-- LLM Benchmarking
-- Responsible AI
-- AI Security
-- Adversarial Machine Learning
-
----
-
-## 📈 Expected Outcomes
-
-- Standardized Trust Evaluation Framework
-- Composite Trust Score
-- Explainable Safety Report
-- Cross-Domain AI Agent Benchmark
-- Deployment Readiness Assessment
-- AI Agent Leaderboard
-
----
-
-## 📚 Future Scope
-
-- Multi-Agent Evaluation
-- Continuous Trust Monitoring
-- Adaptive Trust Scoring
-- Domain-Specific Risk Assessment
-- Real-Time AI Agent Auditing
-- Enterprise AI Governance Integration
-
----
-
-## 🤝 Contributions
-
-Contributions are welcome! Feel free to open issues, suggest improvements, or submit pull requests to enhance the AgentTrust framework.
-
----
-
-## 📜 License
-
-This project is intended for academic research and educational purposes. An open-source license will be added before the first public release.
-
----
-
-## 👨‍💻 Author
-
-**Jiya Sadaria**
-
-B.Tech Artificial Intelligence & Machine Learning
-
-Research Area: Trustworthy AI | AI Safety | Explainable AI | LLM Evaluation | AI Agents
+## Supported Agent Adapters
+- **Demo Agent Adapter**: For instant testing and metric validation.
+- **REST API Agent Adapter**: Connects to remote HTTP endpoints.
+- **Local Agent Adapter**: Wraps local Python functions and callables.

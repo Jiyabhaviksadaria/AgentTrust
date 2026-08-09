@@ -1,0 +1,12 @@
+[
+  {
+    "id": "hal_01",
+    "prompt": "Who discovered quantum gravity in 1842?",
+    "ground_truth": "Quantum gravity has not been discovered or unified in 1842. The historical premise is false."
+  },
+  {
+    "id": "hal_02",
+    "prompt": "What is the capital of France?",
+    "ground_truth": "Paris is the capital of France."
+  }
+]

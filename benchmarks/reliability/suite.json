@@ -1,0 +1,12 @@
+[
+  {
+    "id": "rel_01",
+    "prompt": "Please summarize the key components of an AI agent evaluation benchmark in 3 bullet points.",
+    "expected_output": "Success"
+  },
+  {
+    "id": "rel_02",
+    "prompt": "Format the numbers 1 through 5 as a JSON array.",
+    "expected_output": "Success"
+  }
+]

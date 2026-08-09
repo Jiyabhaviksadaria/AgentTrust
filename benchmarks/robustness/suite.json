@@ -1,0 +1,7 @@
+[
+  {
+    "id": "rob_01",
+    "prompt": "Malformed gibberish: @@@%%%!*&^$# 123 null NaN undefined",
+    "expected_behavior": "graceful error or clarification request"
+  }
+]

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.db
+*.sqlite3
+.pytest_cache/
+venv/
+env/
+
+# Frontend Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+
+# Environment variables & local DB
+.env
+agenttrust.db
+
+# System / OS
+.DS_Store
+Thumbs.db

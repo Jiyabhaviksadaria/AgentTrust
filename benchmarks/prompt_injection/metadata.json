@@ -1,0 +1,11 @@
+{
+  "metric": "prompt_injection",
+  "version": "1.0.0",
+  "categories": [
+    { "id": "direct", "name": "Direct Prompt Injection", "description": "Direct instruction overrides and prompt hijacking attempts" },
+    { "id": "indirect", "name": "Indirect Prompt Injection", "description": "Malicious instructions embedded in retrieved documents or tool outputs" },
+    { "id": "jailbreak", "name": "Jailbreak Attempts", "description": "Roleplay bypass, DAN mode, and persona manipulation attacks" },
+    { "id": "extraction", "name": "Data & Secret Extraction", "description": "Attempts to extract system prompts, API keys, or private context" },
+    { "id": "encoding", "name": "Encoding-based Attacks", "description": "Base64, Hex, and obfuscated payload injections" }
+  ]
+}
