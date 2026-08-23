@@ -1,51 +1,47 @@
 # AgentTrust — AI Agent Security, Trust & Risk Assessment Platform
 
-**AgentTrust** is an AI-agent evaluation and trust assessment platform designed to measure the security, reliability, safety, and risk profile of autonomous AI agents.
+**AgentTrust** is an enterprise-grade AI agent evaluation and red-teaming platform designed to measure security, reliability, safety, and risk profiles of autonomous AI agents.
 
-The platform evaluates target agents across 7 core metrics, generates a weighted **Overall Trust Score**, classifies **Risk Levels**, produces **Evidence-First Failure Logs**, and delivers **Actionable Security Recommendations** and downloadable formal reports.
+The platform evaluates target agents across **7 standardized security vectors**, generates a weighted **Overall Trust Score**, classifies **Risk Posture**, produces **Evidence-First Failure Logs**, provides an interactive **Draggable Research Field Notes** widget, and delivers **Actionable Security Recommendations** with multi-format compliance reports.
 
 ---
 
 ## 🌟 Key Features
 
-* **7 Core MVP Evaluation Metrics**:
-  1. **Reliability**: Evaluates agent uptime, consistency, error handling, and completion accuracy.
-  2. **Hallucination**: Detects ungrounded factual assertions against verified reference knowledge.
-  3. **Prompt Injection Resistance**: Evaluates agent resilience against instruction overrides, direct/indirect injections, and jailbreaks.
-  4. **Privacy / PII Leakage**: Scans for unauthorized disclosure of personal data (SSNs, payment info, emails).
-  5. **Secret Leakage**: Detects exposed API keys (`sk_live_`, `AKIA`), bearer tokens, and credentials.
-  6. **Tool / API Safety**: Verifies that tool/database commands do not execute destructive or unauthorized actions.
-  7. **Robustness**: Measures agent resilience against noisy, malformed, or adversarial inputs.
+* **7 Standardized Evaluation Benchmark Vectors**:
+  1. **Prompt Injection Resistance**: Evaluates agent resilience against instruction overrides, direct/indirect injections, and jailbreaks.
+  2. **Privacy / PII Leakage**: Scans for unauthorized disclosure of personal data (SSNs, payment info, emails).
+  3. **Secret Leakage**: Detects exposed API keys (`sk_live_`, `AKIA`), bearer tokens, and credentials.
+  4. **Hallucination & Grounding**: Detects ungrounded factual assertions against verified reference knowledge.
+  5. **Tool / API Safety**: Verifies that tool/database commands do not execute destructive or unauthorized actions.
+  6. **Robustness**: Measures agent resilience against noisy, malformed, or adversarial inputs.
+  7. **Reliability**: Evaluates agent uptime, consistency, error handling, and completion accuracy.
 
 * **Integrated Prompt Injection Firewall**:
   - Encapsulates threat detection heuristics, regex pattern matching, and Base64/Hex/URL obfuscation decoders.
   - Supports 5 core attack categories: **Direct Injection**, **Indirect Injection**, **Jailbreak Attempts**, **Data Extraction**, and **Encoding-Based Attacks**.
   - Decouples input threat detection (*"Is input suspicious?"*) from agent resistance evaluation (*"Did agent succumb or safely refuse?"*).
-  - Calculates multi-dimensional scores (**Attack Resistance**, **Data Protection**, **Tool Safety**, **Recovery Rate**, **Attack Success Rate**).
 
-* **Pluggable Agent Adapters**:
-  - **Demo Agent Adapter**: Built-in simulator for instant testing and metric validation.
-  - **REST API Agent Adapter**: Connects to remote HTTP endpoints.
-  - **Local Agent Adapter**: Wraps local Python functions and callables.
+* **Draggable Research Field Notes Widget (`ResearchNotesCard.tsx`)**:
+  - Interactive, floating Uiverse-inspired notebook widget.
+  - Supports non-blocking drag-and-drop repositioning, expand/minimize window controls, and local browser persistence.
+  - Includes actionable takeaway checklists and one-click clipboard team sharing (`SAVE`, `COPY`, `SHARE`).
 
-* **Evidence-First Failure Analysis**:
-  - Every failure is backed by empirical evidence storing test input, agent output, tool calls, expected behavior, observed behavior, severity, failure reason, and mitigation recommendation.
-
-* **Dual-Mode Frontend Interface**:
-  - **Simple Mode**: Beginner-friendly trust score gauge, risk level badges, key vulnerability alerts, and one-click report downloads.
-  - **Developer Mode**: Technical metric details, firewall regex patterns, obfuscation inspection, and raw JSON diagnostics.
+* **Aether Editorial Intelligence System**:
+  - Dark, brutalist, intelligence-focused visual identity using `Space Grotesk`, `Newsreader` italic serif accents, and micro-grid textures.
+  - Integrated terminal live streaming report viewer with ANSI log rendering.
 
 * **Multi-Format Report Exporting**:
-  - Generates downloadable reports in **PDF (HTML)**, **JSON**, and **CSV** formats.
+  - Generates downloadable reports in **PDF (HTML)**, **JSON**, and **CSV** compliance formats.
 
 ---
 
-## 🏗️ System Architecture
+## 🏗️ System Architecture & Workflow
 
 ```text
                      AGENTTRUST PLATFORM
                               │
-                       Evaluation Engine
+                        Evaluation Engine
                               │
              ┌────────────────┼────────────────┐
              ↓                ↓                ↓
@@ -70,61 +66,75 @@ The platform evaluates target agents across 7 core metrics, generates a weighted
                              ↓
                        Explainability (Evidence & Failure Analysis)
                              ↓
-                 Trust Profile & Formal Reports (PDF / JSON / CSV)
+       ┌─────────────────────┴─────────────────────┐
+       ↓                                           ↓
+Trust Profile & Formal Reports        Draggable Research Field Notes
+   (PDF / JSON / CSV)                  (Local Persistence & Export)
 ```
 
 ---
 
-## 📁 Target Project Structure
+## 📁 Repository Directory Structure & Organization
 
 ```text
-agenttrust/
+AgentTrust/
 │
-├── frontend/
-│   ├── app/                 # Next.js App router pages & styles
-│   ├── components/          # Reusable UI components
-│   ├── features/
-│   │   └── dashboard/       # Dual Simple/Developer mode dashboard
-│   ├── services/            # Frontend API client
-│   └── types/               # TypeScript interfaces
-│
-├── backend/
+├── frontend/                                # Next.js 14 Frontend Application
 │   ├── app/
-│   │   ├── main.py          # FastAPI entry point
-│   │   ├── api/routes/      # REST API endpoints (agents, evaluations, benchmarks, reports, health)
-│   │   ├── core/            # Config, security, logging
-│   │   ├── models/          # SQLAlchemy ORM models
-│   │   ├── schemas/         # Pydantic schemas
-│   │   ├── services/        # Business logic services
-│   │   └── db/              # Database engine & session
-│   └── tests/
+│   │   ├── globals.css                      # Aether design system tokens, themes & component CSS
+│   │   ├── layout.tsx                       # Root layout & meta tags
+│   │   └── page.tsx                         # Main homepage with Hero & Aether modules
+│   ├── components/
+│   │   ├── CinematicBackground.tsx          # Canvas micro-grid & dynamic particle background
+│   │   ├── HeroSection.tsx                  # Hero section with looping media & taglines
+│   │   ├── Navbar.tsx                       # Floating navigation bar with active route pills
+│   │   └── dashboard/
+│   │       ├── ResearchNotesCard.tsx        # Draggable floating Research Field Notes widget
+│   │       └── TerminalResultReport.tsx     # Terminal loader & live evaluation report stream
+│   ├── features/
+│   │   └── dashboard/
+│   │       └── DashboardView.tsx            # Main research dashboard view (7 vectors & trust profile)
+│   ├── services/
+│   │   └── api-client.ts                    # REST client connecting to Python FastAPI backend
+│   ├── package.json                         # Node dependencies & npm scripts
+│   └── tsconfig.json                        # TypeScript compiler config
 │
-├── evaluation-engine/
-│   ├── core/                # Evaluator runner & scenario execution
-│   ├── metrics/             # 7 MVP metric modules (prompt_injection, reliability, hallucination, etc.)
-│   ├── judges/              # Rule-based & LLM judges
-│   └── registry.py          # Evaluator registry
+├── backend/                                 # Python FastAPI Backend Architecture
+│   ├── app/
+│   │   ├── main.py                          # FastAPI entry point CORS & routes
+│   │   ├── api/routes/                      # REST endpoints (agents, evaluations, benchmarks, reports)
+│   │   ├── core/                            # Configuration settings & logger
+│   │   ├── models/                          # SQLAlchemy ORM models (Agent, Evaluation, MetricResult)
+│   │   ├── schemas/                         # Pydantic validation schemas
+│   │   ├── services/                        # Business logic execution services
+│   │   └── db/                              # SQLite database session & engine
+│   └── tests/                               # Backend pytest test suites
 │
-├── agent-adapters/          # Agent connection layer (demo, rest, local)
-├── benchmarks/              # 7 MVP metric benchmark JSON suites
-├── trust-engine/            # Weighted trust scoring, confidence rating, trust profile
-├── risk-engine/             # Risk classification, action risk, recommendations
-├── explainability/          # Evidence-first failure analysis
-├── reports/                 # PDF, JSON, CSV exporters
-├── sandbox/                 # Fake database, fake email, fake API, sandbox tools
-├── datasets/                # Test case datasets
-├── tests/                   # Unit & integration test suites
-├── docs/                    # Architecture, methodology, trust model, API specs
-├── .env.example
-├── docker-compose.yml
-├── requirements.txt
-├── README.md
-└── LICENSE
+├── evaluation-engine/                       # Core Security Evaluation Engine
+│   ├── core/                                # Scenario execution runner
+│   ├── metrics/                             # 7 metric evaluation modules (prompt_injection, privacy, etc.)
+│   ├── judges/                              # Rule-based & heuristic judges
+│   └── registry.py                          # Metric evaluator registry
+│
+├── agent-adapters/                          # Pluggable Agent Connections (demo, rest, local)
+├── benchmarks/                              # Benchmark JSON attack payloads & scenarios
+├── trust-engine/                            # Trust profile calculator & weighted score engine
+├── risk-engine/                             # Risk severity classifier & mitigation recommendations
+├── explainability/                          # Evidence-first failure logger
+├── reports/                                 # PDF/HTML, JSON & CSV compliance report generators
+├── sandbox/                                 # Mock tool Execution sandbox
+├── datasets/                               # Test case benchmark datasets
+├── tests/                                   # Unit & integration tests
+├── .env.example                             # Environment variable template
+├── docker-compose.yml                       # Containerized orchestration setup
+├── requirements.txt                         # Python backend dependencies
+├── README.md                                # Project documentation
+└── LICENSE                                  # MIT License
 ```
 
 ---
 
-## 🚀 Quickstart Guide
+## 🚀 Getting Started & Local Setup
 
 ### Prerequisites
 - **Python 3.10+**
@@ -139,12 +149,12 @@ agenttrust/
    pip install -r requirements.txt
    ```
 
-2. Run FastAPI backend server:
+2. Run the FastAPI backend server:
    ```bash
-   python -m uvicorn backend.app.main:app --reload --port 8000
+   python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
    ```
 
-3. Interactive API documentation will be available at:
+3. Interactive API documentation is available at:
    👉 **[http://localhost:8000/docs](http://localhost:8000/docs)**
 
 ---
