@@ -20,6 +20,25 @@ def start_evaluation(eval_in: EvaluationCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"Evaluation failed: {str(e)}")
 
 
+from backend.app.schemas.comparison import ComparisonResponse
+from backend.app.services.comparison_service import ComparisonService
+
+
+@router.get("/compare", response_model=ComparisonResponse)
+def compare_agents(agent_a_id: str, agent_b_id: str, db: Session = Depends(get_db)):
+    """
+    Compares two evaluated AI agents across overall trust score, 
+    security, reliability, privacy, tool safety, robustness, hallucination, 
+    prompt injection, tool abuse, and evaluation coverage.
+    """
+    try:
+        return ComparisonService.compare_agents(db, agent_a_id, agent_b_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Comparison failed: {str(e)}")
+
+
 @router.get("/", response_model=List[EvaluationResponse])
 def list_evaluations(agent_id: Optional[str] = None, db: Session = Depends(get_db)):
     """Lists historical evaluation runs."""

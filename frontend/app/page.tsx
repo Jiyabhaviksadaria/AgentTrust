@@ -8,11 +8,28 @@ import DashboardView from '../features/dashboard/DashboardView';
 import { ArrowRight, ShieldCheck, Terminal, Cpu, Lock, CheckCircle2 } from 'lucide-react';
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<'home' | 'overview' | 'add_agent' | 'eval_wizard'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'overview' | 'capabilities' | 'threat_model' | 'compare' | 'add_agent' | 'eval_wizard'>('home');
   const [devMode, setDevMode] = useState<boolean>(false);
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname.replace(/^\//, '').toLowerCase();
+      if (path === 'overview' || path === 'dashboard') setActiveTab('overview');
+      else if (path === 'capabilities') setActiveTab('capabilities');
+      else if (path === 'threat-model' || path === 'threat_model') setActiveTab('threat_model');
+      else if (path === 'compare') setActiveTab('compare');
+      else if (path === 'add-agent' || path === 'add_agent') setActiveTab('add_agent');
+      else if (path === 'eval-wizard' || path === 'eval_wizard') setActiveTab('eval_wizard');
+      else if (path === '' || path === 'home') setActiveTab('home');
+    }
+  }, []);
 
   const handleNavigate = (tabId: string) => {
     setActiveTab(tabId as any);
+    if (typeof window !== 'undefined') {
+      const urlPath = tabId === 'home' ? '/' : `/${tabId.replace('_', '-')}`;
+      window.history.pushState({}, '', urlPath);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

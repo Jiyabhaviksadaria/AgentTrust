@@ -21,6 +21,9 @@ export default function Navbar({
   const navLinks = [
     { id: 'home', label: 'OVERVIEW' },
     { id: 'overview', label: 'RESEARCH / DASHBOARD' },
+    { id: 'capabilities', label: 'CAPABILITIES' },
+    { id: 'threat_model', label: 'THREAT MODEL' },
+    { id: 'compare', label: 'COMPARE' },
     { id: 'add_agent', label: 'CONNECT AGENT' },
     { id: 'eval_wizard', label: 'EVAL ENGINE' }
   ];

@@ -11,6 +11,9 @@ from trust_engine.trust_profile import TrustProfileGenerator
 from risk_engine.risk import RiskEngine
 
 
+from backend.app.services.capability_scanner import CapabilityScannerService
+
+
 class EvaluationService:
     @staticmethod
     def run_evaluation(db: Session, agent_id: str, metrics: Optional[List[str]] = None) -> EvaluationModel:
@@ -23,6 +26,9 @@ class EvaluationService:
 
         # Instantiate agent adapter
         adapter = AgentService.instantiate_adapter(agent)
+
+        # 1. Retrieve or run Capability Scan prior to evaluation
+        cap_profile = CapabilityScannerService.get_capabilities(db, agent)
 
         # Load benchmark test cases for each metric
         benchmarks = {m: BenchmarkService.load_benchmark_suite(m) for m in metrics_to_run}
@@ -39,6 +45,8 @@ class EvaluationService:
         risk_eng = RiskEngine()
         risk_profile = risk_eng.evaluate_risk(raw_results)
 
+        import json
+
         # Store Evaluation record in database
         eval_obj = EvaluationModel(
             id=eval_id,
@@ -50,6 +58,7 @@ class EvaluationService:
             metrics_summary={
                 "trust_profile": trust_profile,
                 "risk_profile": risk_profile,
+                "capability_profile": json.loads(cap_profile.json()) if hasattr(cap_profile, "json") else cap_profile.dict(),
                 "metric_results": raw_results
             }
         )

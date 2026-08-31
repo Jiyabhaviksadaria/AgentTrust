@@ -1,14 +1,19 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Plus, RefreshCw, Terminal, ArrowRight, Bookmark, Edit3 } from 'lucide-react';
+import { Plus, RefreshCw, Terminal, ArrowRight, Bookmark, Edit3, ShieldAlert, Sliders, BarChart3, AlertOctagon } from 'lucide-react';
 import { fetchAgents, createAgent, startEvaluation, fetchEvaluations, downloadReport } from '../../services/api-client';
 import TerminalResultReport from '../../components/dashboard/TerminalResultReport';
 import ResearchNotesDraggable from '../../components/dashboard/ResearchNotesCard';
+import AgentCapabilityScanner from '../../components/agents/AgentCapabilityScanner';
+import AgentTrustComparison from '../../components/agents/AgentTrustComparison';
+import AgentThreatModelVisualizer from '../../components/agents/AgentThreatModelVisualizer';
+
+export type TabType = 'overview' | 'capabilities' | 'threat_model' | 'compare' | 'add_agent' | 'eval_wizard';
 
 interface DashboardViewProps {
-  initialTab?: 'overview' | 'add_agent' | 'eval_wizard';
-  onTabChange?: (tab: 'overview' | 'add_agent' | 'eval_wizard') => void;
+  initialTab?: TabType;
+  onTabChange?: (tab: TabType) => void;
   devMode?: boolean;
   onToggleDevMode?: () => void;
 }
@@ -32,9 +37,9 @@ export default function DashboardView({
   const [selectedAgentId, setSelectedAgentId] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [evaluating, setEvaluating] = useState<boolean>(false);
-  const [activeTab, setActiveTabInternal] = useState<'overview' | 'add_agent' | 'eval_wizard'>(initialTab);
+  const [activeTab, setActiveTabInternal] = useState<TabType>(initialTab);
   
-  const setActiveTab = (tab: 'overview' | 'add_agent' | 'eval_wizard') => {
+  const setActiveTab = (tab: TabType) => {
     setActiveTabInternal(tab);
     if (onTabChange) onTabChange(tab);
   };
@@ -193,6 +198,42 @@ export default function DashboardView({
           </div>
 
           <div className="flex items-center space-x-3">
+            <button
+              onClick={() => setActiveTab('capabilities')}
+              className={`text-xs font-mono px-2.5 py-1 rounded flex items-center space-x-1.5 transition-all border cursor-pointer ${
+                activeTab === 'capabilities'
+                  ? 'bg-[#11151A] text-[#55DFFF] border-[#55DFFF]/40 shadow'
+                  : 'text-[#85878A] hover:text-[#F2F1EE] bg-[#0A0D10] border-[#1F2328]'
+              }`}
+            >
+              <ShieldAlert size={13} />
+              <span>CAPABILITIES</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('threat_model')}
+              className={`text-xs font-mono px-2.5 py-1 rounded flex items-center space-x-1.5 transition-all border cursor-pointer ${
+                activeTab === 'threat_model'
+                  ? 'bg-[#11151A] text-[#FF5555] border-[#FF5555]/40 shadow'
+                  : 'text-[#85878A] hover:text-[#F2F1EE] bg-[#0A0D10] border-[#1F2328]'
+              }`}
+            >
+              <AlertOctagon size={13} />
+              <span>THREAT MODEL</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('compare')}
+              className={`text-xs font-mono px-2.5 py-1 rounded flex items-center space-x-1.5 transition-all border cursor-pointer ${
+                activeTab === 'compare'
+                  ? 'bg-[#11151A] text-[#55DFFF] border-[#55DFFF]/40 shadow'
+                  : 'text-[#85878A] hover:text-[#F2F1EE] bg-[#0A0D10] border-[#1F2328]'
+              }`}
+            >
+              <BarChart3 size={13} />
+              <span>COMPARE</span>
+            </button>
+
             {/* Header Notes Trigger Button */}
             <button
               onClick={() => setIsNotesOpen(!isNotesOpen)}
@@ -204,7 +245,7 @@ export default function DashboardView({
 
             <button
               onClick={() => setActiveTab('add_agent')}
-              className="text-xs font-mono text-[#55DFFF] hover:text-[#F2F1EE] flex items-center space-x-1.5 transition-colors"
+              className="text-xs font-mono text-[#55DFFF] hover:text-[#F2F1EE] flex items-center space-x-1.5 transition-colors cursor-pointer"
             >
               <Plus size={14} />
               <span>CONNECT NEW AGENT</span>
@@ -507,6 +548,30 @@ export default function DashboardView({
             </div>
           </div>
         </div>
+      )}
+
+      {/* VIEW 4: AGENT CAPABILITY SCANNER */}
+      {activeTab === 'capabilities' && (
+        <AgentCapabilityScanner
+          agentId={selectedAgentId}
+          agentName={selectedAgent?.name}
+        />
+      )}
+
+      {/* VIEW 5: AUTOMATIC THREAT MODEL GENERATOR */}
+      {activeTab === 'threat_model' && (
+        <AgentThreatModelVisualizer
+          agentId={selectedAgentId}
+          agentName={selectedAgent?.name}
+          onRunEvaluation={() => setActiveTab('eval_wizard')}
+        />
+      )}
+
+      {/* VIEW 6: AGENT TRUST COMPARISON */}
+      {activeTab === 'compare' && (
+        <AgentTrustComparison
+          initialAgentAId={selectedAgentId}
+        />
       )}
 
     </div>

@@ -38,3 +38,49 @@ export async function downloadReport(evalId: string, format: string = "json") {
   if (!res.ok) throw new Error("Failed to download report");
   return res.json();
 }
+
+export async function fetchAgentCapabilities(agentId: string) {
+  const res = await fetch(`${API_BASE}/agents/${agentId}/capabilities`);
+  if (!res.ok) throw new Error("Failed to fetch agent capabilities");
+  return res.json();
+}
+
+export async function scanAgentCapabilities(agentId: string) {
+  const res = await fetch(`${API_BASE}/agents/${agentId}/capabilities/scan`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error("Failed to scan agent capabilities");
+  return res.json();
+}
+
+export async function declareAgentCapability(agentId: string, capabilityType: string, detected: boolean) {
+  const res = await fetch(`${API_BASE}/agents/${agentId}/capabilities`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ capability_type: capabilityType, detected }),
+  });
+  if (!res.ok) throw new Error("Failed to update capability");
+  return res.json();
+}
+
+export async function compareAgents(agentAId: string, agentBId: string) {
+  const res = await fetch(`${API_BASE}/evaluations/compare?agent_a_id=${agentAId}&agent_b_id=${agentBId}`);
+  if (!res.ok) throw new Error("Failed to compare agents");
+  return res.json();
+}
+
+export async function fetchAgentThreatModel(agentId: string) {
+  const res = await fetch(`${API_BASE}/agents/${agentId}/threat-model`);
+  if (!res.ok) throw new Error("Failed to fetch agent threat model");
+  return res.json();
+}
+
+export async function generateAgentThreatModel(agentId: string) {
+  const res = await fetch(`${API_BASE}/agents/${agentId}/threat-model/generate`, {
+    method: "POST"
+  });
+  if (!res.ok) throw new Error("Failed to generate agent threat model");
+  return res.json();
+}
+
+
