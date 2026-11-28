@@ -12,5 +12,5 @@ class AgentModel(Base):
     adapter_type = Column(String, nullable=False)  # rest, local, demo
     endpoint_url = Column(String, nullable=True)
     framework = Column(String, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
     config = Column(JSON, nullable=True)

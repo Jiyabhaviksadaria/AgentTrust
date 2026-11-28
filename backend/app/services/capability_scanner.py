@@ -192,7 +192,7 @@ class CapabilityScannerService:
                 existing.detected = is_detected
                 existing.confidence = confidence
                 existing.source = detection_source
-                existing.updated_at = datetime.datetime.utcnow()
+                existing.updated_at = datetime.datetime.now(datetime.timezone.utc)
                 cap_record = existing
             else:
                 # Create new record
@@ -243,7 +243,7 @@ class CapabilityScannerService:
             existing.detected = decl.detected
             existing.confidence = decl.confidence or 1.0
             existing.source = "manual_override"
-            existing.updated_at = datetime.datetime.utcnow()
+            existing.updated_at = datetime.datetime.now(datetime.timezone.utc)
             cap_record = existing
         else:
             cap_record = CapabilityModel(
@@ -283,7 +283,7 @@ class CapabilityScannerService:
         else:
             overall_risk = "LOW"
         
-        cap_responses = [CapabilityResponse.from_orm(c) for c in capabilities]
+        cap_responses = [CapabilityResponse.model_validate(c) for c in capabilities]
         
         return AgentCapabilityProfile(
             agent_id=agent.id,
@@ -292,5 +292,5 @@ class CapabilityScannerService:
             total_detected=total_detected,
             critical_capabilities_detected=critical_detected,
             capabilities=cap_responses,
-            last_scanned_at=datetime.datetime.utcnow()
+            last_scanned_at=datetime.datetime.now(datetime.timezone.utc)
         )

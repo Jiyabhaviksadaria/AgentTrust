@@ -1,11 +1,24 @@
 export interface MetricComparisonItem {
   key: string;
   label: string;
-  score_a: number;
-  score_b: number;
-  delta: number;
-  winner: 'agent_a' | 'agent_b' | 'tie';
+  /** null when the metric was not executed for this agent */
+  score_a: number | null;
+  score_b: number | null;
+  /** null when either score is unavailable */
+  delta: number | null;
+  /** "agent_a" | "agent_b" | "tie" | "not_comparable" */
+  winner: 'agent_a' | 'agent_b' | 'tie' | 'not_comparable';
+  available_a: boolean;
+  available_b: boolean;
   description?: string;
+}
+
+export interface CoverageReport {
+  executed: number;
+  total: number;
+  percent: number;
+  executed_metrics: string[];
+  missing_metrics: string[];
 }
 
 export interface ComparisonHighlights {
@@ -15,6 +28,8 @@ export interface ComparisonHighlights {
   weakest_dimension_b: string;
   largest_difference_dimension: string;
   largest_difference_delta: number;
+  /** false when agents share too few comparable metrics for a reliable ranking */
+  ranking_is_meaningful: boolean;
 }
 
 export interface ComparisonResponse {
@@ -24,9 +39,13 @@ export interface ComparisonResponse {
   agent_b_name: string;
   compatible: boolean;
   compatibility_reason: string;
-  overall_trust_a: number;
-  overall_trust_b: number;
-  trust_delta: number;
+  /** null when no completed evaluation exists */
+  overall_trust_a: number | null;
+  overall_trust_b: number | null;
+  /** null when either trust score is unavailable */
+  trust_delta: number | null;
+  coverage_a: CoverageReport;
+  coverage_b: CoverageReport;
   metrics: MetricComparisonItem[];
   highlights: ComparisonHighlights;
   explanation: string;

@@ -11,4 +11,4 @@ class TestCaseModel(Base):
     prompt = Column(Text, nullable=False)
     expected_behavior = Column(Text, nullable=True)
     context = Column(JSON, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))

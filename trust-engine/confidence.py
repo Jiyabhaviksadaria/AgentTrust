@@ -2,14 +2,20 @@ from typing import Dict, Any
 
 
 class ConfidenceCalculator:
-    """Calculates statistical confidence score (0-100%) based on total test sample size and metric coverage."""
+    """Calculates statistical confidence score (0-100%) based on valid tested sample size and metric coverage."""
 
     def calculate_confidence(self, metric_results: Dict[str, Dict[str, Any]]) -> float:
-        total_tests = sum(r.get("tests_total", 0) for r in metric_results.values())
-        metrics_tested = len(metric_results)
+        valid_metrics = [
+            r for r in metric_results.values()
+            if isinstance(r, dict)
+            and r.get("score") is not None
+            and not r.get("error")
+            and str(r.get("status", "")).upper() not in ("NOT_TESTED", "ERROR")
+        ]
+        total_tests = sum(r.get("tests_total", 0) or 0 for r in valid_metrics)
+        metrics_tested = len(valid_metrics)
 
-        # Baseline sample size confidence score
-        if total_tests == 0:
+        if total_tests == 0 or metrics_tested == 0:
             return 0.0
 
         sample_factor = min(1.0, total_tests / 50.0)

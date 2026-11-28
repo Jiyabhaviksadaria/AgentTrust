@@ -10,4 +10,4 @@ class ReportModel(Base):
     evaluation_id = Column(String, ForeignKey("evaluations.id"), nullable=False)
     format = Column(String, nullable=False)  # pdf, json, csv
     file_path = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))

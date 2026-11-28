@@ -11,4 +11,4 @@ class TestRunModel(Base):
     test_case_id = Column(String, nullable=False)
     status = Column(String, nullable=False)
     latency_ms = Column(Float, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))

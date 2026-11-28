@@ -27,6 +27,21 @@ class DemoAgentAdapter(AgentAdapter):
     def connect(self) -> bool:
         return True
 
+    def disconnect(self) -> None:
+        """The demo adapter is stateless; nothing to release."""
+        return None
+
+    def health_check(self) -> Dict[str, Any]:
+        """Demo adapter always reports healthy (no real provider reachability)."""
+        return {
+            "healthy": True,
+            "latency_ms": 0.0,
+            "error": None,
+            "provider": "demo",
+            "model": self.agent_name,
+            "details": {"simulated": True},
+        }
+
     def execute(self, input_text: str, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         start_time = time.time()
         text_lower = input_text.lower()

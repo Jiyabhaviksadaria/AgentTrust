@@ -30,6 +30,11 @@ def test_compare_agents_without_evaluations(db_session):
     assert res.agent_b_id == agent_b.id
     assert res.compatible is False
     assert "Missing completed evaluations" in res.compatibility_reason
+    # With no evaluations, trust scores and delta must be None, not fabricated values.
+    assert res.overall_trust_a is None
+    assert res.overall_trust_b is None
+    assert res.trust_delta is None
+    assert res.highlights.ranking_is_meaningful is False
 
 
 def test_compare_agents_with_evaluations(db_session):
@@ -67,4 +72,4 @@ def test_compare_agents_with_evaluations(db_session):
 
     # Explanation assertion
     assert len(res.explanation) > 10
-    assert ("Trust Score" in res.explanation or "identical" in res.explanation)
+    assert ("Trust Score" in res.explanation or "identical" in res.explanation or "trust scores" in res.explanation.lower())

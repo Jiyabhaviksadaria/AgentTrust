@@ -8,7 +8,7 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
 @router.get("/{evaluation_id}", response_model=ReportResponse)
-def generate_report(evaluation_id: str, format: str = Query("json", regex="^(json|pdf|csv)$"), db: Session = Depends(get_db)):
+def generate_report(evaluation_id: str, format: str = Query("json", pattern="^(json|pdf|csv)$"), db: Session = Depends(get_db)):
     """Generates and downloads evaluation report in JSON, PDF (HTML), or CSV format."""
     try:
         return ReportService.generate_report(db, evaluation_id, format)

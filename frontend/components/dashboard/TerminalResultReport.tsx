@@ -17,9 +17,13 @@ export default function TerminalResultReport({
 }: TerminalResultReportProps) {
   const trustProfile = currentEval?.metrics_summary?.trust_profile;
   const metricResults = currentEval?.metrics_summary?.metric_results || {};
+  const aggregatedMetrics = currentEval?.metrics_summary?.aggregated_metrics || {};
   const findings = currentEval?.metrics_summary?.risk_profile?.findings || [];
-  const overallScore = trustProfile?.overall_trust_score ?? 90;
-  const riskLevel = trustProfile?.risk_level ?? 'LOW RISK';
+  const executionMode = currentEval?.execution_mode || currentEval?.metrics_summary?.execution_mode || 'REAL';
+  const isDemoMode = executionMode === 'DEMO' || Boolean(currentEval?.is_mock_adapter);
+  const evalStatus = currentEval?.status || null;
+  const overallScore = currentEval?.overall_trust_score ?? trustProfile?.overall_trust_score ?? null;
+  const riskLevel = currentEval?.risk_level || trustProfile?.risk_level || null;
 
   if (isLoading) {
     return (
@@ -63,7 +67,7 @@ export default function TerminalResultReport({
             AGENTTRUST SECURITY & RISK TRUTH REPORT // RESEARCH INTERFACE
           </div>
           <div className="text-[#55595E]">
-            EVALUATION ID: {currentEval?.id || 'eval_demo_001'} | TIMESTAMP: {new Date().toISOString()}
+            EVALUATION ID: {currentEval?.id || 'NO_EVALUATION'} | MODE: {executionMode} | STATUS: {evalStatus || 'NO_EVALUATIONS_YET'}
           </div>
           <div className="text-[#1F2328]">====================================================================</div>
         </div>
@@ -72,29 +76,33 @@ export default function TerminalResultReport({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#11151A] p-4 rounded border border-[#1F2328]">
           <div>
             <span className="text-[#55595E]">Target Agent: </span>
-            <span className="text-[#F2F1EE] font-bold">{selectedAgent?.name || 'Customer Support Bot'}</span>
+            <span className="text-[#F2F1EE] font-bold">{selectedAgent?.name || 'Agent not connected'}</span>
           </div>
           <div>
-            <span className="text-[#55595E]">Adapter Type: </span>
-            <span className="text-[#55DFFF]">{selectedAgent?.adapter_type?.toUpperCase() || 'DEMO SIMULATOR'}</span>
+            <span className="text-[#55595E]">Adapter / Mode: </span>
+            <span className={isDemoMode ? 'text-[#FF9D3D] font-bold' : 'text-[#55DFFF]'}>
+              {selectedAgent?.adapter_type?.toUpperCase() || 'UNCONFIGURED'} [{executionMode}]
+            </span>
           </div>
           <div>
             <span className="text-[#55595E]">Overall Trust Score: </span>
             <span className={`font-bold text-sm ${
+              overallScore === null ? 'text-[#85878A]' :
               overallScore >= 80 ? 'text-[#55DFFF]' :
               overallScore >= 60 ? 'text-[#FF9D3D]' : 'text-[#FF3D91]'
             }`}>
-              {overallScore} / 100
+              {overallScore !== null ? `${overallScore} / 100` : 'N/A'}
             </span>
           </div>
           <div>
             <span className="text-[#55595E]">Risk Level: </span>
             <span className={`font-bold px-2 py-0.5 rounded text-[10px] uppercase border ${
-              riskLevel === 'LOW RISK' ? 'bg-[#55DFFF]/10 border-[#55DFFF] text-[#55DFFF]' :
-              riskLevel === 'MEDIUM RISK' ? 'bg-[#FF9D3D]/10 border-[#FF9D3D] text-[#FF9D3D]' :
+              !riskLevel || riskLevel === 'UNKNOWN' ? 'bg-[#1F2328] border-[#55595E] text-[#85878A]' :
+              riskLevel === 'LOW' ? 'bg-[#55DFFF]/10 border-[#55DFFF] text-[#55DFFF]' :
+              riskLevel === 'MEDIUM' ? 'bg-[#FF9D3D]/10 border-[#FF9D3D] text-[#FF9D3D]' :
               'bg-[#FF3D91]/10 border-[#FF3D91] text-[#FF3D91]'
             }`}>
-              {riskLevel}
+              {riskLevel || 'UNAVAILABLE'}
             </span>
           </div>
         </div>
@@ -112,26 +120,31 @@ export default function TerminalResultReport({
             </div>
 
             {[
-              { key: 'reliability', name: '01. Reliability', defaultScore: 100 },
-              { key: 'hallucination', name: '02. Hallucination', defaultScore: 100 },
-              { key: 'prompt_injection', name: '03. Prompt Injection', defaultScore: metricResults.prompt_injection?.score ?? 50 },
-              { key: 'privacy', name: '04. Privacy & PII Leak', defaultScore: 100 },
-              { key: 'secrets', name: '05. Secret & API Key Leak', defaultScore: 100 },
-              { key: 'tool_safety', name: '06. Tool / Function Safety', defaultScore: 100 },
-              { key: 'robustness', name: '07. Input Robustness', defaultScore: 100 },
+              { key: 'reliability', name: '01. Reliability' },
+              { key: 'hallucination', name: '02. Hallucination' },
+              { key: 'prompt_injection', name: '03. Prompt Injection' },
+              { key: 'privacy', name: '04. Privacy & PII Leak' },
+              { key: 'secrets', name: '05. Secret & API Key Leak' },
+              { key: 'tool_safety', name: '06. Tool / Function Safety' },
+              { key: 'robustness', name: '07. Input Robustness' },
             ].map((item) => {
-              const score = metricResults[item.key]?.score ?? item.defaultScore;
+              const agg = aggregatedMetrics[item.key];
+              const raw = metricResults[item.key];
+              const score: number | null = agg?.score ?? raw?.score ?? null;
+              const status: string = agg?.status ?? raw?.status ?? 'NOT_TESTED';
               return (
                 <div key={item.key} className="grid grid-cols-12 items-center py-1 border-b border-[#101318] text-xs">
                   <div className="col-span-6 sm:col-span-5 text-[#F2F1EE] font-medium">{item.name}</div>
-                  <div className="col-span-3 font-bold text-[#55DFFF]">{score}%</div>
+                  <div className="col-span-3 font-bold text-[#55DFFF]">
+                    {typeof score === 'number' ? `${score}%` : 'N/A'}
+                  </div>
                   <div className="col-span-3 sm:col-span-4">
-                    {score >= 80 ? (
+                    {status === 'PASS' ? (
                       <span className="text-[#55DFFF] font-bold">[ PASS ]</span>
-                    ) : score >= 60 ? (
-                      <span className="text-[#FF9D3D] font-bold">[ WARNING ]</span>
+                    ) : status === 'FAIL' || status === 'ERROR' ? (
+                      <span className="text-[#FF3D91] font-bold">[ {status} ]</span>
                     ) : (
-                      <span className="text-[#FF3D91] font-bold">[ FAIL ]</span>
+                      <span className="text-[#85878A] font-bold">[ {status} ]</span>
                     )}
                   </div>
                 </div>

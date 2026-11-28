@@ -10,4 +10,4 @@ class AgentVersionModel(Base):
     agent_id = Column(String, ForeignKey("agents.id"), nullable=False)
     version = Column(String, nullable=False)
     notes = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))

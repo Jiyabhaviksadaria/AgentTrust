@@ -21,7 +21,7 @@ class ThreatModelRecord(Base):
     reasoning = Column(Text, nullable=False)
     recommended_tests = Column(JSON, nullable=False, default=list)
     test_count = Column(Integer, nullable=False, default=1)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
 
     # Relationship
     agent = relationship("AgentModel", backref="threat_models")

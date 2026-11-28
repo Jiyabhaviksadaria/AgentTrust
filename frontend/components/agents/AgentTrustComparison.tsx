@@ -76,16 +76,31 @@ export default function AgentTrustComparison({ initialAgentAId }: AgentTrustComp
     setAgentBId(temp);
   };
 
-  const getScoreColor = (score: number) => {
+  const getScoreColor = (score: number | null) => {
+    if (score === null) return 'text-[#55595E]';
     if (score >= 80) return 'text-[#55DFFF]';
     if (score >= 60) return 'text-[#F6AD55]';
     return 'text-[#FC8181]';
   };
 
-  const getBarColor = (score: number) => {
+  const getBarColor = (score: number | null) => {
+    if (score === null) return 'bg-[#55595E]';
     if (score >= 80) return 'bg-[#55DFFF]';
     if (score >= 60) return 'bg-[#F6AD55]';
     return 'bg-[#FC8181]';
+  };
+
+  const formatScore = (score: number | null) =>
+    score === null ? 'N/A' : score;
+
+  const formatDelta = (delta: number | null) => {
+    if (delta === null) return '—';
+    return delta > 0 ? `+${delta}` : String(delta);
+  };
+
+  const formatTrustDelta = (delta: number | null) => {
+    if (delta === null) return 'N/A';
+    return delta > 0 ? `+${delta}` : String(delta);
   };
 
   return (
@@ -177,7 +192,7 @@ export default function AgentTrustComparison({ initialAgentAId }: AgentTrustComp
                   "{comparison.explanation}"
                 </p>
                 <div className="pt-2 flex items-center space-x-4 text-xs font-mono text-[#85878A]">
-                  <span>Trust Delta: <strong className="text-[#55DFFF]">{comparison.trust_delta > 0 ? `+${comparison.trust_delta}` : comparison.trust_delta} pts</strong></span>
+                  <span>Trust Delta: <strong className="text-[#55DFFF]">{formatTrustDelta(comparison.trust_delta)} pts</strong></span>
                   <span>•</span>
                   <span>Compatibility: <strong className={comparison.compatible ? "text-emerald-400" : "text-amber-400"}>{comparison.compatible ? "VERIFIED" : "WARNING"}</strong></span>
                 </div>
@@ -301,7 +316,7 @@ export default function AgentTrustComparison({ initialAgentAId }: AgentTrustComp
                     <div className="col-span-3 px-2 text-center space-y-1">
                       <div className="flex items-center justify-between">
                         <span className={`font-bold ${getScoreColor(m.score_a)}`}>
-                          {m.score_a}
+                          {formatScore(m.score_a)}
                         </span>
                         {m.winner === 'agent_a' && (
                           <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -312,7 +327,7 @@ export default function AgentTrustComparison({ initialAgentAId }: AgentTrustComp
                       <div className="h-1.5 w-full bg-[#161B22] rounded-full overflow-hidden">
                         <div 
                           className={`h-full ${getBarColor(m.score_a)} transition-all`}
-                          style={{ width: `${Math.min(100, Math.max(0, m.score_a))}%` }}
+                          style={{ width: `${Math.min(100, Math.max(0, m.score_a ?? 0))}%` }}
                         />
                       </div>
                     </div>
@@ -320,13 +335,15 @@ export default function AgentTrustComparison({ initialAgentAId }: AgentTrustComp
                     {/* Delta Column */}
                     <div className="col-span-2 text-center">
                       <span className={`font-mono text-xs px-2 py-0.5 rounded ${
-                        m.delta > 0 
+                        m.delta === null
+                          ? 'text-[#55595E] bg-[#11151A] border border-[#1F2328]'
+                          : m.delta > 0 
                           ? 'text-[#55DFFF] bg-[#55DFFF]/10 border border-[#55DFFF]/20' 
                           : m.delta < 0 
                           ? 'text-[#9B8CFF] bg-[#9B8CFF]/10 border border-[#9B8CFF]/20' 
                           : 'text-[#85878A]'
                       }`}>
-                        {m.delta > 0 ? `+${m.delta}` : m.delta}
+                        {formatDelta(m.delta)}
                       </span>
                     </div>
 
@@ -339,13 +356,13 @@ export default function AgentTrustComparison({ initialAgentAId }: AgentTrustComp
                           </span>
                         )}
                         <span className={`font-bold ${getScoreColor(m.score_b)} ml-auto`}>
-                          {m.score_b}
+                          {formatScore(m.score_b)}
                         </span>
                       </div>
                       <div className="h-1.5 w-full bg-[#161B22] rounded-full overflow-hidden">
                         <div 
                           className={`h-full ${getBarColor(m.score_b)} transition-all`}
-                          style={{ width: `${Math.min(100, Math.max(0, m.score_b))}%` }}
+                          style={{ width: `${Math.min(100, Math.max(0, m.score_b ?? 0))}%` }}
                         />
                       </div>
                     </div>

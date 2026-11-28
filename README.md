@@ -177,6 +177,23 @@ AgentTrust/
 
 ---
 
+## Phase 3 - Real AI Agent Connectivity Setup
+
+AgentTrust now supports real agent connectivity through pluggable adapters. Configure a provider through environment variables (never commit real keys):
+
+- OpenAI: set OPENAI_API_KEY and optionally OPENAI_MODEL (e.g. gpt-4o-mini).
+- Gemini: set GEMINI_API_KEY and optionally GEMINI_MODEL (e.g. gemini-1.5-flash).
+- REST agents: set endpoint_url, method, auth (bearer/api_key/none), response_field, and timeout in the agent configuration.
+- Local/Python agents: set module plus function_name (or class_name) in the agent configuration.
+
+Adapter types: demo, rest, local, python, openai, gemini, langgraph.
+
+REAL mode is the default and never falls back to DemoAgentAdapter; connectivity failures surface as explicit errors (HTTP 422 via ConnectivityError). DEMO mode must be explicitly selected.
+
+See PHASE_3_IMPLEMENTATION_REPORT.md for full adapter, API, and security documentation.
+
+---
+
 ## 🧪 Running Automated Tests
 
 Run the complete pytest test suite:

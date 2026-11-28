@@ -10,5 +10,8 @@ class ReportRequest(BaseModel):
 class ReportResponse(BaseModel):
     report_id: str
     evaluation_id: str
+    execution_mode: str = "REAL"
+    is_mock_adapter: bool = False
+    status: str = "COMPLETED"
     format: str
     content: str

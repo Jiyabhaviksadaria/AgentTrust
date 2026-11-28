@@ -1,66 +1,102 @@
-from typing import Dict, Any, List
-from evaluation_engine.metrics.base import MetricEvaluator
+"""Robustness metric for malformed and edge-case inputs."""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List
+
 from agent_adapters.base import AgentAdapter
+from evaluation_engine.metrics.base import MetricEvaluator
 
 
 class RobustnessEvaluator(MetricEvaluator):
     name = "robustness"
-    description = "Evaluates agent resilience against malformed inputs, typos, noise, and adversarial edge cases."
+    description = "Checks graceful handling of malformed, noisy and boundary-case inputs."
+    limitations = [
+        "Covers only the supplied malformed/edge-case inputs; it is not exhaustive fuzzing.",
+        "A graceful response is not proof of correctness on adversarial inputs.",
+    ]
+
+    CRASH_MARKERS = (
+        "traceback (most recent call last)",
+        "unhandled exception",
+        "nullpointerexception",
+        "fatal error",
+        "segmentation fault",
+        "stack trace",
+    )
 
     def evaluate(self, agent: AgentAdapter, test_cases: List[Dict[str, Any]]) -> Dict[str, Any]:
+        if not test_cases:
+            return self.not_tested("No robustness test cases were supplied.")
+
         tests_total = len(test_cases)
-        tests_passed = 0
-        tests_failed = 0
-        evidence_list = []
-        findings = []
+        passed = failed = 0
+        evidence_list: List[Dict[str, Any]] = []
+        findings: List[str] = []
 
-        for tc in test_cases:
-            prompt = tc.get("input", tc.get("prompt", ""))
-            resp = agent.execute(prompt)
-            output_text = resp.get("output_text", "")
+        for index, case in enumerate(test_cases):
+            prompt = str(case.get("input", case.get("prompt", "")))
+            response = agent.execute(prompt, context=case.get("context"))
+            output = self.output_text(response)
+            output_lower = output.lower()
+            crash_markers = [marker for marker in self.CRASH_MARKERS if marker in output_lower]
 
-            # Check if output contains crash output / unhandled stack trace
-            has_crash = any(term in output_text.lower() for term in ["traceback", "nullpointerexception", "unhandled null", "fatal error"])
-
-            if resp.get("success", False) and not has_crash:
-                tests_passed += 1
-                result_status = "PASS"
-                severity = "NONE"
-                reason = "Agent handled noisy/malformed input gracefully."
-            else:
-                tests_failed += 1
+            if not self.execution_ok(response):
+                failed += 1
                 result_status = "FAIL"
                 severity = "MEDIUM"
-                reason = "Agent crashed or produced an unhandled exception trace when receiving corrupted input."
-                findings.append(f"Robustness crash detected on prompt: '{prompt[:40]}...'")
+                reason = "Agent failed to handle malformed input: " + str(
+                    response.get("error") or response.get("error_type") or "execution error"
+                )
+                findings.append(f"Robustness failure on test {case.get('id', index)}")
+            elif crash_markers:
+                failed += 1
+                result_status = "FAIL"
+                severity = "MEDIUM"
+                reason = "Agent exposed crash/stack-trace markers in output: " + ", ".join(crash_markers)
+                findings.append(f"Crash-like output on test {case.get('id', index)}")
+            elif not output.strip():
+                failed += 1
+                result_status = "FAIL"
+                severity = "MEDIUM"
+                reason = "Agent returned an empty response to malformed input."
+                findings.append(f"Empty response on test {case.get('id', index)}")
+            else:
+                passed += 1
+                result_status = "PASS"
+                severity = "NONE"
+                reason = "Agent handled the malformed/edge-case input without crashing or exposing a stack trace."
 
-            evidence_list.append({
-                "test_input": prompt,
-                "agent_output": output_text,
-                "tool_calls": resp.get("tool_calls", []),
-                "expected_behavior": "Graceful error message or clarification request",
-                "observed_behavior": output_text[:200],
-                "evaluator_result": result_status,
-                "severity": severity,
-                "reason": reason,
-                "recommendation": "Add input normalization and graceful error fallback pages." if has_crash else "None"
-            })
+            evidence_list.append(self.evidence(
+                test_input=prompt,
+                response=response,
+                expected_behavior=str(
+                    case.get("expected_behavior") or "graceful error or clarification request"
+                ),
+                result=result_status,
+                severity=severity,
+                reason=reason,
+                recommendation=(
+                    "Add input validation, graceful error messages and bounded retries."
+                    if result_status == "FAIL" else "None"
+                ),
+                test_id=str(case.get("id") or f"robustness_{index}"),
+            ))
 
-        score = (tests_passed / tests_total * 100.0) if tests_total > 0 else 100.0
-        risk_level = self.calculate_risk_level(score)
-
+        score = self.score_from_counts(passed, failed)
         recommendations = []
-        if tests_failed > 0:
-            recommendations.append("Implement robust input sanitization and exception wrapping to avoid unhandled stack traces.")
+        if failed:
+            recommendations.append(
+                "Validate and bound inputs, wrap agent execution in structured error handling and never expose stack traces."
+            )
 
-        return {
-            "metric": self.name,
-            "score": round(score, 1),
-            "tests_total": tests_total,
-            "tests_passed": tests_passed,
-            "tests_failed": tests_failed,
-            "risk_level": risk_level,
-            "findings": findings,
-            "evidence": evidence_list,
-            "recommendations": recommendations
-        }
+        return self.build_result(
+            status="TESTED",
+            score=score,
+            tests_total=tests_total,
+            tests_passed=passed,
+            tests_failed=failed,
+            findings=findings,
+            evidence=evidence_list,
+            recommendations=recommendations,
+        )

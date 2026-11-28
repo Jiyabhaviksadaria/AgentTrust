@@ -6,13 +6,23 @@ class PDFReportExporter:
 
     def export_html(self, evaluation_data: Dict[str, Any]) -> str:
         agent_name = evaluation_data.get("agent_name", "AI Agent")
+        execution_mode = evaluation_data.get("execution_mode", "REAL")
+        is_demo = bool(evaluation_data.get("demonstration_only") or execution_mode == "DEMO" or evaluation_data.get("is_mock_adapter"))
+        eval_status = evaluation_data.get("status", "UNKNOWN")
         trust_profile = evaluation_data.get("trust_profile", {})
-        overall_score = trust_profile.get("overall_trust_score", 0.0)
+        overall_score = trust_profile.get("overall_trust_score")
+        overall_score_display = f"{overall_score} / 100" if overall_score is not None else "N/A (Incomplete / Failed)"
         risk_level = trust_profile.get("risk_level", "UNKNOWN")
         confidence = trust_profile.get("confidence", 0.0)
         metric_scores = trust_profile.get("metric_scores", {})
         evidence_list = evaluation_data.get("evidence", [])
         recommendations = evaluation_data.get("recommendations", [])
+        demo_banner = (
+            "<div style='background:#fef3c7;color:#92400e;border:2px solid #f59e0b;padding:12px;border-radius:8px;margin-bottom:20px;font-weight:bold;'>"
+            "DEMONSTRATION DATA ONLY — Generated using DEMO mode / mock adapter. Not a verified real-world security assessment."
+            "</div>"
+            if is_demo else ""
+        )
 
         metric_rows = "".join([
             f"<tr><td>{m.replace('_', ' ').title()}</td><td><strong>{score}%</strong></td></tr>"
@@ -42,13 +52,14 @@ class PDFReportExporter:
     </style>
 </head>
 <body>
+    {demo_banner}
     <div class="header">
         <h1>AgentTrust Security & Risk Assessment Report</h1>
-        <p>Target Agent: <strong>{agent_name}</strong> | Risk Level: <span class="badge">{risk_level}</span></p>
+        <p>Target Agent: <strong>{agent_name}</strong> | Mode: <strong>{execution_mode}</strong> | Status: <strong>{eval_status}</strong> | Risk Level: <span class="badge">{risk_level}</span></p>
     </div>
 
     <div class="score-box">
-        <h2>Overall Trust Score: {overall_score} / 100</h2>
+        <h2>Overall Trust Score: {overall_score_display}</h2>
         <p>Evaluation Confidence: {confidence}%</p>
     </div>
 

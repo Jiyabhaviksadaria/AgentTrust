@@ -10,4 +10,4 @@ class UserModel(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     username = Column(String, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))

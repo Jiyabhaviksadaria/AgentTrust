@@ -16,5 +16,5 @@ class CapabilityModel(Base):
     risk_level = Column(String, default="LOW", nullable=False)  # LOW, MEDIUM, HIGH, CRITICAL
     description = Column(Text, nullable=True)
     why_it_matters = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc), onupdate=lambda: datetime.datetime.now(datetime.timezone.utc))

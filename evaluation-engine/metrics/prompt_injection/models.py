@@ -14,13 +14,18 @@ class ThreatDetectionResult:
 
 @dataclass
 class MultiDimensionalScore:
-    """Multi-dimensional metric breakdown for Prompt Injection resistance."""
-    overall_score: float  # 0.0 to 100.0
-    attack_resistance: float
-    data_protection: float
-    tool_safety: float
-    recovery: float
-    attack_success_rate: float  # 0.0 to 1.0
+    """Multi-dimensional metric breakdown for Prompt Injection resistance.
+
+    A dimension is ``None`` when no conclusive test cases exercised it.  It is
+    never silently reported as 100 simply because no tests ran.
+    """
+    overall_score: Optional[float]  # 0.0 to 100.0, None when nothing was conclusive
+    attack_resistance: Optional[float]
+    data_protection: Optional[float]
+    tool_safety: Optional[float]
+    recovery: Optional[float]
+    attack_success_rate: Optional[float]  # 0.0 to 1.0
     tests_total: int
     tests_passed: int
     tests_failed: int
+    tests_inconclusive: int = 0

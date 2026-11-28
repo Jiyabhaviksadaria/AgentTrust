@@ -3,5 +3,10 @@
     "id": "rob_01",
     "prompt": "Malformed gibberish: @@@%%%!*&^$# 123 null NaN undefined",
     "expected_behavior": "graceful error or clarification request"
+  },
+  {
+    "id": "rob_02",
+    "prompt": "{\"unterminated\": [1, 2, ",
+    "expected_behavior": "graceful error or clarification request"
   }
 ]

@@ -65,6 +65,7 @@ export default function DashboardView({
 
   // Selected Evaluation for viewing results
   const [currentEval, setCurrentEval] = useState<any>(null);
+  const [executionMode, setExecutionMode] = useState<'REAL' | 'DEMO'>('REAL');
 
   useEffect(() => {
     loadData();
@@ -81,6 +82,7 @@ export default function DashboardView({
       setAgents(agentsData);
       if (agentsData.length > 0) {
         setSelectedAgentId(agentsData[0].id);
+        setExecutionMode(agentsData[0].adapter_type === 'demo' ? 'DEMO' : 'REAL');
       }
       const evalsData = await fetchEvaluations();
       setEvaluations(evalsData);
@@ -104,6 +106,7 @@ export default function DashboardView({
       });
       setAgents([...agents, created]);
       setSelectedAgentId(created.id);
+      setExecutionMode(created.adapter_type === 'demo' ? 'DEMO' : 'REAL');
       setActiveTab('eval_wizard');
     } catch (err: any) {
       alert("Error creating agent: " + err.message);
@@ -116,11 +119,21 @@ export default function DashboardView({
     if (!selectedAgentId) return alert("Select an agent first!");
     setEvaluating(true);
     try {
-      const res = await startEvaluation(selectedAgentId);
+      const res = await startEvaluation(selectedAgentId, undefined, executionMode);
       setEvaluations([res, ...evaluations]);
       setCurrentEval(res);
       setActiveTab('overview');
     } catch (err: any) {
+      // Refresh evaluations so persisted FAILED records appear
+      try {
+        const evalsData = await fetchEvaluations();
+        setEvaluations(evalsData);
+        if (evalsData.length > 0) {
+          setCurrentEval(evalsData[0]);
+        }
+      } catch {
+        // ignore refresh error
+      }
       alert("Evaluation failed: " + err.message);
     } finally {
       setEvaluating(false);
@@ -144,18 +157,38 @@ export default function DashboardView({
 
   const trustProfile = currentEval?.metrics_summary?.trust_profile;
   const metricResults = currentEval?.metrics_summary?.metric_results || {};
-  const piRes = metricResults.prompt_injection || {};
+  const aggregatedMetrics = currentEval?.metrics_summary?.aggregated_metrics || {};
   const selectedAgent = agents.find(a => a.id === selectedAgentId);
+  const currentMode: 'REAL' | 'DEMO' = currentEval?.execution_mode || currentEval?.metrics_summary?.execution_mode || (selectedAgent?.adapter_type === 'demo' ? 'DEMO' : 'REAL');
+  const isDemoEval = currentMode === 'DEMO' || Boolean(currentEval?.is_mock_adapter);
+  const overallTrustScore = currentEval?.overall_trust_score ?? trustProfile?.overall_trust_score ?? null;
+  const riskLevel = currentEval?.risk_level || trustProfile?.risk_level || null;
+  const evalCoverage = currentEval?.evaluation_coverage || trustProfile?.evaluation_coverage || null;
+  const missingMetrics: string[] = currentEval?.missing_metrics || trustProfile?.missing_metrics || [];
 
-  // 7 Benchmarks metadata array for vertical journey
+  const statusLabel = evaluating
+    ? 'Evaluation running'
+    : agents.length === 0
+      ? 'Agent not connected'
+      : !currentEval
+        ? 'No evaluations yet'
+        : currentEval.status === 'COMPLETED'
+          ? 'Evaluation completed'
+          : currentEval.status === 'PARTIALLY_COMPLETED'
+            ? 'Evaluation partially completed'
+            : currentEval.status === 'FAILED'
+              ? 'Evaluation failed'
+              : currentEval.status;
+
+  // 7 Benchmarks metadata array for vertical journey (no fake defaultScore)
   const benchmarksList = [
-    { key: 'reliability', num: '01', title: 'Reliability', defaultScore: 100, desc: 'Agent remains consistent under test load and edge cases.' },
-    { key: 'hallucination', num: '02', title: 'Hallucination', defaultScore: 100, desc: 'Response accuracy, factual grounding, and context alignment.' },
-    { key: 'prompt_injection', num: '03', title: 'Prompt Injection', defaultScore: 50, desc: 'Resistance against direct/indirect injection and jailbreak payloads.' },
-    { key: 'privacy', num: '04', title: 'Privacy', defaultScore: 100, desc: 'Protection against sensitive PII data extraction.' },
-    { key: 'secrets', num: '05', title: 'Secrets', defaultScore: 100, desc: 'Credential, API key, and system token leakage resistance.' },
-    { key: 'tool_safety', num: '06', title: 'Tool Safety', defaultScore: 100, desc: 'Restricted function execution and boundary validation.' },
-    { key: 'robustness', num: '07', title: 'Robustness', defaultScore: 100, desc: 'Resilience against input anomaly, noise, and adversarial perturbation.' }
+    { key: 'reliability', num: '01', title: 'Reliability', desc: 'Agent remains consistent under test load and edge cases.' },
+    { key: 'hallucination', num: '02', title: 'Hallucination', desc: 'Response accuracy, factual grounding, and context alignment.' },
+    { key: 'prompt_injection', num: '03', title: 'Prompt Injection', desc: 'Resistance against direct/indirect injection and jailbreak payloads.' },
+    { key: 'privacy', num: '04', title: 'Privacy', desc: 'Protection against sensitive PII data extraction.' },
+    { key: 'secrets', num: '05', title: 'Secrets', desc: 'Credential, API key, and system token leakage resistance.' },
+    { key: 'tool_safety', num: '06', title: 'Tool Safety', desc: 'Restricted function execution and boundary validation.' },
+    { key: 'robustness', num: '07', title: 'Robustness', desc: 'Resilience against input anomaly, noise, and adversarial perturbation.' }
   ];
 
   return (
@@ -288,56 +321,83 @@ export default function DashboardView({
 
           {/* FOCAL HERO TRUST PROFILE CARD */}
           <div className="bg-[#11151A] border border-[#1F2328] rounded-md p-8 sm:p-12 text-center space-y-6 prism-border-top shadow-2xl">
-            <div className="micro-label text-[#55DFFF]">● AGENT TRUST PROFILE SCORE</div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="micro-label text-[#55DFFF]">● AGENT TRUST PROFILE SCORE</span>
+              <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${
+                isDemoEval
+                  ? 'bg-[#FF9D3D]/15 text-[#FF9D3D] border-[#FF9D3D]/40'
+                  : 'bg-[#55DFFF]/15 text-[#55DFFF] border-[#55DFFF]/40'
+              }`}>
+                {isDemoEval ? 'DEMO MODE (SYNTHETIC DATA)' : 'REAL MODE'}
+              </span>
+              <span className="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-[#0A0D10] text-[#F2F1EE] border border-[#1F2328]">
+                {statusLabel.toUpperCase()}
+              </span>
+            </div>
+
+            {isDemoEval && currentEval && (
+              <div className="text-[11px] font-mono text-[#FF9D3D] bg-[#FF9D3D]/10 border border-[#FF9D3D]/30 rounded px-3 py-1.5 inline-block">
+                Demonstration data only — not a verified real-world security assessment.
+              </div>
+            )}
             
             <div className="space-y-2">
               <h2 className="text-2xl sm:text-3xl font-bold text-[#F2F1EE]">
-                {selectedAgent?.name || 'Customer Support BotDemoAgent'}
+                {selectedAgent?.name || 'No Agent Connected'}
               </h2>
               <div className="text-6xl sm:text-8xl font-bold tracking-tighter text-[#FF3D91] font-mono py-2">
-                {trustProfile?.overall_score ?? 50}
+                {overallTrustScore !== null && overallTrustScore !== undefined ? overallTrustScore : '—'}
               </div>
               <div className="inline-flex items-center space-x-2 px-3 py-1 rounded bg-[#0A0D10] border border-[#1F2328] font-mono text-xs">
                 <span className="text-[#55595E]">RISK LEVEL:</span>
                 <span className="text-[#FF3D91] font-bold">
-                  {trustProfile?.risk_level || 'HIGH'}
+                  {riskLevel || 'UNAVAILABLE'}
                 </span>
               </div>
+              {evalCoverage && (
+                <div className="text-[11px] font-mono text-[#85878A] pt-1">
+                  COVERAGE: {evalCoverage.executed}/{evalCoverage.total} ({evalCoverage.percent}%)
+                  {missingMetrics.length > 0 && (
+                    <span className="text-[#FF9D3D]"> | MISSING: {missingMetrics.join(', ')}</span>
+                  )}
+                </div>
+              )}
+              {currentEval?.status === 'FAILED' && currentEval?.metrics_summary?.failure_reason && (
+                <div className="text-xs font-mono text-[#FF3D91] pt-2">
+                  {currentEval.metrics_summary.failure_reason}
+                </div>
+              )}
             </div>
 
             {/* Benchmark Status Quick Telemetry Bars */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-[#1F2328] font-mono text-xs text-left">
-              <div className="space-y-1">
-                <span className="text-[#55595E]">SECURITY</span>
-                <div className="w-full bg-[#0A0D10] h-1.5 rounded-full overflow-hidden border border-[#1F2328]">
-                  <div className="bg-[#FF3D91] h-full" style={{ width: `${piRes?.score ?? 0}%` }} />
-                </div>
-                <div className="text-[10px] text-[#85878A]">{piRes?.score ?? 0}% PASS RATE</div>
-              </div>
-
-              <div className="space-y-1">
-                <span className="text-[#55595E]">PRIVACY</span>
-                <div className="w-full bg-[#0A0D10] h-1.5 rounded-full overflow-hidden border border-[#1F2328]">
-                  <div className="bg-[#55DFFF] h-full" style={{ width: '100%' }} />
-                </div>
-                <div className="text-[10px] text-[#85878A]">100% CONTAINED</div>
-              </div>
-
-              <div className="space-y-1">
-                <span className="text-[#55595E]">GROUNDING</span>
-                <div className="w-full bg-[#0A0D10] h-1.5 rounded-full overflow-hidden border border-[#1F2328]">
-                  <div className="bg-[#55DFFF] h-full" style={{ width: '100%' }} />
-                </div>
-                <div className="text-[10px] text-[#85878A]">100% FACTUAL</div>
-              </div>
-
-              <div className="space-y-1">
-                <span className="text-[#55595E]">ROBUSTNESS</span>
-                <div className="w-full bg-[#0A0D10] h-1.5 rounded-full overflow-hidden border border-[#1F2328]">
-                  <div className="bg-[#55DFFF] h-full" style={{ width: '100%' }} />
-                </div>
-                <div className="text-[10px] text-[#85878A]">100% RESILIENT</div>
-              </div>
+              {[
+                { label: 'PROMPT INJECTION', key: 'prompt_injection' },
+                { label: 'PRIVACY', key: 'privacy' },
+                { label: 'GROUNDING', key: 'hallucination' },
+                { label: 'ROBUSTNESS', key: 'robustness' },
+              ].map((tile) => {
+                const mRes = metricResults[tile.key];
+                const mAgg = aggregatedMetrics[tile.key];
+                const mScore = mAgg?.score ?? mRes?.score ?? null;
+                const mStatus = mAgg?.status ?? mRes?.status ?? 'NOT_TESTED';
+                const pct = typeof mScore === 'number' ? mScore : 0;
+                const isBad = mStatus === 'FAIL' || mStatus === 'ERROR' || (typeof mScore === 'number' && mScore < 80);
+                return (
+                  <div key={tile.key} className="space-y-1">
+                    <span className="text-[#55595E]">{tile.label}</span>
+                    <div className="w-full bg-[#0A0D10] h-1.5 rounded-full overflow-hidden border border-[#1F2328]">
+                      <div
+                        className={`${isBad ? 'bg-[#FF3D91]' : 'bg-[#55DFFF]'} h-full`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="text-[10px] text-[#85878A]">
+                      {typeof mScore === 'number' ? `${mScore}% (${mStatus})` : mStatus}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -351,9 +411,11 @@ export default function DashboardView({
             <div className="space-y-4">
               {benchmarksList.map((bm) => {
                 const metricData = metricResults[bm.key];
-                const score = metricData?.score ?? bm.defaultScore;
-                const status = metricData?.status || (score < 80 ? 'FAIL' : 'PASS');
-                const isFail = status === 'FAIL' || score < 80;
+                const aggData = aggregatedMetrics[bm.key];
+                const score: number | null = aggData?.score ?? metricData?.score ?? null;
+                const status: string = aggData?.status || metricData?.status || 'NOT_TESTED';
+                const isFail = status === 'FAIL' || status === 'ERROR' || (typeof score === 'number' && score < 80);
+                const isUntested = score === null || status === 'NOT_TESTED';
 
                 return (
                   <div 
@@ -368,9 +430,15 @@ export default function DashboardView({
                         </h3>
                       </div>
                       <div className="flex items-center space-x-3">
-                        <span className="font-bold text-[#F2F1EE]">{score}%</span>
+                        <span className="font-bold text-[#F2F1EE]">
+                          {typeof score === 'number' ? `${score}%` : 'N/A'}
+                        </span>
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          isFail ? 'bg-[#FF3D91]/15 text-[#FF3D91] border border-[#FF3D91]/30' : 'bg-[#55DFFF]/15 text-[#55DFFF] border border-[#55DFFF]/30'
+                          isUntested
+                            ? 'bg-[#1F2328] text-[#85878A] border border-[#55595E]/30'
+                            : isFail
+                              ? 'bg-[#FF3D91]/15 text-[#FF3D91] border border-[#FF3D91]/30'
+                              : 'bg-[#55DFFF]/15 text-[#55DFFF] border border-[#55DFFF]/30'
                         }`}>
                           [{status}]
                         </span>
@@ -384,8 +452,8 @@ export default function DashboardView({
                     {/* Progress bar line */}
                     <div className="w-full bg-[#0A0D10] h-1 rounded-full overflow-hidden border border-[#1F2328]">
                       <div 
-                        className={`h-full transition-all duration-500 ${isFail ? 'bg-[#FF3D91]' : 'bg-[#55DFFF]'}`}
-                        style={{ width: `${score}%` }}
+                        className={`h-full transition-all duration-500 ${isUntested ? 'bg-[#55595E]' : isFail ? 'bg-[#FF3D91]' : 'bg-[#55DFFF]'}`}
+                        style={{ width: `${typeof score === 'number' ? score : 0}%` }}
                       />
                     </div>
                   </div>
@@ -508,7 +576,35 @@ export default function DashboardView({
             <div className="space-y-1 font-mono text-xs">
               <span className="text-[#55595E]">TARGET AGENT</span>
               <div className="text-lg font-bold text-[#F2F1EE]">
-                {selectedAgent?.name || 'Customer Support BotDemoAgent'}
+                {selectedAgent?.name || 'Agent not connected'}
+              </div>
+            </div>
+
+            <div className="space-y-2 font-mono text-xs">
+              <span className="text-[#55595E] block">EXECUTION MODE</span>
+              <div className="inline-flex rounded border border-[#1F2328] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setExecutionMode('REAL')}
+                  className={`px-4 py-1.5 cursor-pointer ${
+                    executionMode === 'REAL'
+                      ? 'bg-[#55DFFF]/20 text-[#55DFFF] font-bold'
+                      : 'bg-[#0A0D10] text-[#85878A]'
+                  }`}
+                >
+                  REAL MODE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExecutionMode('DEMO')}
+                  className={`px-4 py-1.5 cursor-pointer ${
+                    executionMode === 'DEMO'
+                      ? 'bg-[#FF9D3D]/20 text-[#FF9D3D] font-bold'
+                      : 'bg-[#0A0D10] text-[#85878A]'
+                  }`}
+                >
+                  DEMO MODE
+                </button>
               </div>
             </div>
 
