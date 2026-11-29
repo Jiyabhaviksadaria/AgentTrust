@@ -1,1 +1,46 @@
-# eval-engine-ci.yml - AgentTrust framework
+name: Evaluation Engine CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'evaluation-engine/**'
+      - 'benchmarks/**'
+      - 'datasets/**'
+      - 'trust-engine/**'
+      - 'risk-engine/**'
+      - 'red_team/**'
+      - 'tests/evaluation/**'
+      - '.github/workflows/eval-engine-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'evaluation-engine/**'
+      - 'benchmarks/**'
+
+jobs:
+  eval-tests:
+    name: Evaluation engine tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run evaluation-specific tests
+        run: |
+          python -m pytest tests/evaluation/ tests/test_red_team_engine.py -q --tb=short
+        env:
+          DATABASE_URL: sqlite:///./agenttrust_ci.db
+          ENVIRONMENT: development
+          API_KEY: ""

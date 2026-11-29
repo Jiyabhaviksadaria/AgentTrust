@@ -1,0 +1,54 @@
+services:
+  - type: web
+    name: agenttrust-backend
+    runtime: python
+    region: singapore          # ap-southeast-1 — closest to Neon Singapore endpoint
+    plan: free
+    rootDir: .
+    buildCommand: pip install -r requirements.txt
+    startCommand: >
+      uvicorn backend.app.main:app
+      --host 0.0.0.0
+      --port $PORT
+      --workers 1
+      --log-level info
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+
+    envVars:
+      # ----------------------------------------------------------------
+      # Required — set these in the Render dashboard before first deploy.
+      # Never commit real values here.
+      # ----------------------------------------------------------------
+      - key: DATABASE_URL
+        sync: false          # set manually in Render dashboard
+
+      - key: API_KEY
+        sync: false          # set manually in Render dashboard
+
+      - key: SECRET_KEY
+        sync: false          # set manually in Render dashboard
+
+      - key: ENCRYPTION_KEY
+        sync: false          # set manually in Render dashboard
+
+      # ----------------------------------------------------------------
+      # Set to "production" to enable startup secret validation.
+      # ----------------------------------------------------------------
+      - key: ENVIRONMENT
+        value: production
+
+      # ----------------------------------------------------------------
+      # CORS — set to your Vercel frontend URL.
+      # Example: https://agent-trust-brown.vercel.app
+      # ----------------------------------------------------------------
+      - key: CORS_ORIGINS
+        sync: false          # set manually in Render dashboard
+
+      # ----------------------------------------------------------------
+      # Optional provider keys — only needed for real-mode evaluations.
+      # ----------------------------------------------------------------
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

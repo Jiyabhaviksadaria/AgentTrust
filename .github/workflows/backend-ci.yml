@@ -1,1 +1,73 @@
-# backend-ci.yml - AgentTrust framework
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'tests/**'
+      - 'agent-adapters/**'
+      - 'agent_adapters/**'
+      - 'evaluation-engine/**'
+      - 'trust-engine/**'
+      - 'risk-engine/**'
+      - 'red_team/**'
+      - 'benchmarks/**'
+      - 'requirements.txt'
+      - 'sys_import_patch.py'
+      - '.python-version'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'tests/**'
+      - 'agent-adapters/**'
+      - 'requirements.txt'
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.13']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify backend imports and startup
+        run: |
+          python -c "
+          import sys
+          sys.path.insert(0, '.')
+          import sys_import_patch
+          from backend.app.core.config import settings
+          from backend.app.db.database import engine, Base, ensure_schema_updated
+          from backend.app.api.routes import health, agents, evaluations, benchmarks, reports
+          from backend.app.api.routes.github_routes import router as github_router
+          from backend.app.api.auth import require_api_key
+          Base.metadata.create_all(bind=engine)
+          ensure_schema_updated(engine)
+          print('Backend startup: OK')
+          "
+
+      - name: Run test suite
+        run: |
+          python -m pytest tests/ -q --tb=short -x
+        env:
+          DATABASE_URL: sqlite:///./agenttrust_ci.db
+          ENVIRONMENT: development
+          API_KEY: ""

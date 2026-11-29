@@ -23,7 +23,6 @@ import sys
 # We locate the hyphenated directory relative to this module's location.
 _hyphenated_package = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
-    "..",
     "agent-adapters",
 )
 _hyphenated_package = os.path.abspath(_hyphenated_package)
