@@ -5,7 +5,7 @@ services:
     region: singapore          # ap-southeast-1 — closest to Neon Singapore endpoint
     plan: free
     rootDir: .
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r backend/requirements.txt
     startCommand: >
       uvicorn backend.app.main:app
       --host 0.0.0.0

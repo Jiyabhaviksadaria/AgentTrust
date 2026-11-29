@@ -1,7 +1,11 @@
 fastapi>=0.111.0
 uvicorn[standard]>=0.30.0
 sqlalchemy>=2.0.30
+# PostgreSQL drivers — both kept so either dialect scheme works.
+# psycopg2-binary covers postgresql:// and postgresql+psycopg2://
+# psycopg[binary] covers postgresql+psycopg:// (Psycopg 3 dialect)
 psycopg2-binary>=2.9.0
+psycopg[binary]>=3.1.0
 pydantic>=2.7.0
 pydantic-settings>=2.3.0
 python-multipart>=0.0.9
