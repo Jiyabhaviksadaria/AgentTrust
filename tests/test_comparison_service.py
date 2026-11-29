@@ -42,8 +42,8 @@ def test_compare_agents_with_evaluations(db_session):
     agent_b = AgentService.create_agent(db_session, AgentCreate(name="Support Bot Standard", description="Bot B", adapter_type="demo"))
 
     # Run evaluations for both agents
-    eval_a = EvaluationService.run_evaluation(db_session, agent_a.id, metrics=["prompt_injection", "privacy", "secrets"])
-    eval_b = EvaluationService.run_evaluation(db_session, agent_b.id, metrics=["prompt_injection", "privacy", "secrets"])
+    eval_a = EvaluationService.run_evaluation(db_session, agent_a.id, metrics=["prompt_injection", "privacy", "secrets"], execution_mode="DEMO")
+    eval_b = EvaluationService.run_evaluation(db_session, agent_b.id, metrics=["prompt_injection", "privacy", "secrets"], execution_mode="DEMO")
 
     res = ComparisonService.compare_agents(db_session, agent_a.id, agent_b.id)
 

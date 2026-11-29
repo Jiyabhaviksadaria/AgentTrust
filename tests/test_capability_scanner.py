@@ -96,7 +96,7 @@ def test_evaluation_service_capability_integration(db_session):
     agent = AgentService.create_agent(db_session, agent_in)
 
     # Run evaluation
-    eval_record = EvaluationService.run_evaluation(db_session, agent.id, metrics=["prompt_injection"])
+    eval_record = EvaluationService.run_evaluation(db_session, agent.id, metrics=["prompt_injection"], execution_mode="DEMO")
 
     assert eval_record.status == "COMPLETED"
     assert "capability_profile" in eval_record.metrics_summary

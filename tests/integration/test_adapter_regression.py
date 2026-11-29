@@ -622,7 +622,7 @@ class TestRealServerIntegration:
             mock_engine_instance.run_evaluation.return_value = fake_results
             MockEngine.return_value = mock_engine_instance
 
-            eval_obj = EvaluationService.run_evaluation(db, agent.id, metrics=["prompt_injection"])
+            eval_obj = EvaluationService.run_evaluation(db, agent.id, metrics=["prompt_injection"], execution_mode="DEMO")
 
         assert eval_obj.metrics_summary.get("is_mock_adapter") is True
         assert eval_obj.metrics_summary.get("adapter_type") == "demo"

@@ -24,7 +24,7 @@ def test_prompt_injection_integration_with_trust_engine():
     agent = AgentService.create_agent(db, agent_in)
 
     # 3. Run Evaluation Engine specifically for Prompt Injection
-    eval_obj = EvaluationService.run_evaluation(db, agent.id, metrics=["prompt_injection"])
+    eval_obj = EvaluationService.run_evaluation(db, agent.id, metrics=["prompt_injection"], execution_mode="DEMO")
 
     # 4. Verify Trust Profile calculation from metric results
     summary = eval_obj.metrics_summary

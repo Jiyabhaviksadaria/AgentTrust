@@ -26,7 +26,7 @@ def test_full_agenttrust_pipeline():
     assert agent.id is not None
 
     # 2. Execute Evaluation Engine across 7 MVP metrics
-    eval_obj = EvaluationService.run_evaluation(db, agent.id)
+    eval_obj = EvaluationService.run_evaluation(db, agent.id, execution_mode="DEMO")
     assert eval_obj.status == "COMPLETED"
     assert eval_obj.overall_trust_score is not None
     assert eval_obj.risk_level in ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
