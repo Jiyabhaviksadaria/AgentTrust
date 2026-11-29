@@ -15,6 +15,8 @@ export const ALLOWED_PREFIXES = [
   "/evaluations",
   "/benchmarks",
   "/reports",
+  "/github",
+  "/health",
 ] as const;
 
 /** HTTP methods the proxy will forward. */

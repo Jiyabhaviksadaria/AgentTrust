@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Plus, RefreshCw, Terminal, ArrowRight, Bookmark, Edit3, ShieldAlert, Sliders, BarChart3, AlertOctagon } from 'lucide-react';
+import { Plus, RefreshCw, Terminal, ArrowRight, Bookmark, Edit3, ShieldAlert, Sliders, BarChart3, AlertOctagon, Github, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { fetchAgents, createAgent, startEvaluation, fetchEvaluations, downloadReport } from '../../services/api-client';
+import { githubConnect, githubAnalyze, GithubAnalysisDetail } from '../../services/github-service';
 import TerminalResultReport from '../../components/dashboard/TerminalResultReport';
 import ResearchNotesDraggable from '../../components/dashboard/ResearchNotesCard';
 import AgentCapabilityScanner from '../../components/agents/AgentCapabilityScanner';
@@ -66,6 +67,13 @@ export default function DashboardView({
   // Selected Evaluation for viewing results
   const [currentEval, setCurrentEval] = useState<any>(null);
   const [executionMode, setExecutionMode] = useState<'REAL' | 'DEMO'>('REAL');
+
+  // GitHub Integration State
+  const [githubRepoUrl, setGithubRepoUrl] = useState<string>('');
+  const [githubConnectionId, setGithubConnectionId] = useState<string | null>(null);
+  const [githubAnalysis, setGithubAnalysis] = useState<GithubAnalysisDetail | null>(null);
+  const [githubStatus, setGithubStatus] = useState<'idle' | 'connecting' | 'analyzing' | 'done' | 'error'>('idle');
+  const [githubError, setGithubError] = useState<string | null>(null);
 
   useEffect(() => {
     loadData();
@@ -137,6 +145,31 @@ export default function DashboardView({
       alert("Evaluation failed: " + err.message);
     } finally {
       setEvaluating(false);
+    }
+  }
+
+  async function handleGithubConnect() {
+    if (!githubRepoUrl.trim()) return;
+    setGithubStatus('connecting');
+    setGithubError(null);
+    setGithubAnalysis(null);
+    setGithubConnectionId(null);
+    try {
+      const connectResult = await githubConnect(githubRepoUrl.trim());
+      const connId = connectResult.connection_id;
+      setGithubConnectionId(connId);
+      setGithubStatus('analyzing');
+      const analyzeResult = await githubAnalyze(connId);
+      if (analyzeResult.status === 'error' || analyzeResult.analysis?.error) {
+        setGithubError(analyzeResult.error || analyzeResult.analysis?.error || 'Analysis failed');
+        setGithubStatus('error');
+      } else {
+        setGithubAnalysis(analyzeResult.analysis || null);
+        setGithubStatus('done');
+      }
+    } catch (err: any) {
+      setGithubError(err.message || 'Connection failed');
+      setGithubStatus('error');
     }
   }
 
@@ -530,29 +563,154 @@ export default function DashboardView({
                     <option value="demo">Demo Mock Adapter</option>
                     <option value="rest">REST API Endpoint</option>
                     <option value="local">Local Python Class</option>
+                    <option value="github">GitHub Repository</option>
                   </select>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[#85878A]">ENDPOINT URL</label>
-                  <input
-                    type="text"
-                    value={newAgent.endpoint_url}
-                    onChange={(e) => setNewAgent({ ...newAgent, endpoint_url: e.target.value })}
-                    className="w-full glass-input px-4 py-2.5 text-xs"
-                    placeholder="http://localhost:8080/api/v1/chat"
-                  />
-                </div>
+                {newAgent.adapter_type !== 'github' && (
+                  <div className="space-y-1">
+                    <label className="text-[#85878A]">ENDPOINT URL</label>
+                    <input
+                      type="text"
+                      value={newAgent.endpoint_url}
+                      onChange={(e) => setNewAgent({ ...newAgent, endpoint_url: e.target.value })}
+                      className="w-full glass-input px-4 py-2.5 text-xs"
+                      placeholder="http://localhost:8080/api/v1/chat"
+                    />
+                  </div>
+                )}
               </div>
             </div>
+
+            {/* GITHUB REPOSITORY PANEL */}
+            {newAgent.adapter_type === 'github' && (
+              <div className="space-y-5 pt-6 border-t border-[#1F2328]">
+                <div className="micro-label text-[#55DFFF]">03 // GITHUB REPOSITORY</div>
+                <div className="space-y-3 font-mono text-xs">
+                  <div className="space-y-1">
+                    <label className="text-[#85878A]">REPOSITORY URL</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={githubRepoUrl}
+                        onChange={(e) => {
+                          setGithubRepoUrl(e.target.value);
+                          setGithubStatus('idle');
+                          setGithubError(null);
+                          setGithubAnalysis(null);
+                        }}
+                        className="flex-1 glass-input px-4 py-2.5 text-xs"
+                        placeholder="https://github.com/owner/repo"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleGithubConnect}
+                        disabled={!githubRepoUrl.trim() || githubStatus === 'connecting' || githubStatus === 'analyzing'}
+                        className="px-4 py-2.5 rounded bg-[#55DFFF]/15 text-[#55DFFF] border border-[#55DFFF]/30 hover:bg-[#55DFFF]/25 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                      >
+                        {(githubStatus === 'connecting' || githubStatus === 'analyzing') ? (
+                          <><Loader2 size={12} className="animate-spin" /><span>SCANNING…</span></>
+                        ) : (
+                          <><Github size={12} /><span>SCAN REPO</span></>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Status indicator */}
+                  {githubStatus === 'connecting' && (
+                    <div className="flex items-center gap-2 text-[#55DFFF] p-3 bg-[#55DFFF]/10 rounded border border-[#55DFFF]/20">
+                      <Loader2 size={12} className="animate-spin" />
+                      <span>Connecting to repository…</span>
+                    </div>
+                  )}
+                  {githubStatus === 'analyzing' && (
+                    <div className="flex items-center gap-2 text-[#9B8CFF] p-3 bg-[#9B8CFF]/10 rounded border border-[#9B8CFF]/20">
+                      <Loader2 size={12} className="animate-spin" />
+                      <span>Analyzing repository structure, detecting framework and entrypoint…</span>
+                    </div>
+                  )}
+                  {githubStatus === 'error' && githubError && (
+                    <div className="flex items-start gap-2 text-[#FF3D91] p-3 bg-[#FF3D91]/10 rounded border border-[#FF3D91]/20">
+                      <XCircle size={13} className="mt-0.5 shrink-0" />
+                      <div>
+                        <div className="font-bold">CONNECTION ERROR</div>
+                        <div className="text-[#C7C7C5] mt-1">{githubError}</div>
+                        <div className="text-[#85878A] mt-1 text-[10px]">
+                          If this is a private repository, GitHub OAuth authentication is required.
+                          Public repositories are analyzed without authentication.
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Analysis results */}
+                  {githubStatus === 'done' && githubAnalysis && (
+                    <div className="space-y-3 p-4 bg-[#0A0D10] rounded border border-[#1F2328]">
+                      <div className="flex items-center gap-2 text-[#55DFFF] font-bold text-[11px]">
+                        <CheckCircle2 size={13} />
+                        <span>REPOSITORY ANALYSIS COMPLETE</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-[11px]">
+                        <div>
+                          <span className="text-[#55595E]">FRAMEWORK</span>
+                          <div className="text-[#F2F1EE] font-bold mt-0.5">
+                            {githubAnalysis.framework || 'Not detected'}
+                          </div>
+                        </div>
+                        <div>
+                          <span className="text-[#55595E]">LANGUAGE</span>
+                          <div className="text-[#F2F1EE] font-bold mt-0.5">
+                            {githubAnalysis.language || 'Not detected'}
+                          </div>
+                        </div>
+                        <div>
+                          <span className="text-[#55595E]">ENTRYPOINT</span>
+                          <div className="text-[#F2F1EE] font-mono mt-0.5 truncate">
+                            {githubAnalysis.entry_point || '—'}
+                          </div>
+                        </div>
+                        <div>
+                          <span className="text-[#55595E]">RUNNABLE</span>
+                          <div className={`font-bold mt-0.5 ${githubAnalysis.is_runnable ? 'text-[#55DFFF]' : 'text-[#FF9D3D]'}`}>
+                            {githubAnalysis.is_runnable ? 'YES — SUPPORTED' : 'NO — UNSUPPORTED FRAMEWORK'}
+                          </div>
+                        </div>
+                        {githubAnalysis.agent_name && (
+                          <div className="col-span-2">
+                            <span className="text-[#55595E]">AGENT NAME</span>
+                            <div className="text-[#F2F1EE] mt-0.5">{githubAnalysis.agent_name}</div>
+                          </div>
+                        )}
+                        {githubAnalysis.dependencies && Object.keys(githubAnalysis.dependencies).length > 0 && (
+                          <div className="col-span-2">
+                            <span className="text-[#55595E]">DEPENDENCIES</span>
+                            <div className="text-[#85878A] mt-0.5 leading-relaxed">
+                              {Object.keys(githubAnalysis.dependencies).slice(0, 8).join(', ')}
+                              {Object.keys(githubAnalysis.dependencies).length > 8 && ` +${Object.keys(githubAnalysis.dependencies).length - 8} more`}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      {!githubAnalysis.is_runnable && (
+                        <div className="text-[10px] text-[#FF9D3D] bg-[#FF9D3D]/10 rounded px-3 py-2 border border-[#FF9D3D]/20 leading-relaxed">
+                          This repository is not currently runnable. Supported frameworks: LangChain, LangGraph, CrewAI, AutoGen, OpenAI Agents SDK, Google ADK.
+                          Docker execution is required and must be available on the backend host.
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="pt-2 font-mono text-xs">
               <button
                 type="submit"
-                disabled={loading}
-                className="bg-[#F2F2EE] text-[#06070A] font-bold px-8 py-3 rounded hover:bg-white transition-all shadow-md cursor-pointer"
+                disabled={loading || (newAgent.adapter_type === 'github' && githubStatus !== 'done')}
+                className="bg-[#F2F2EE] text-[#06070A] font-bold px-8 py-3 rounded hover:bg-white transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? 'CONNECTING...' : 'REGISTER & PROCEED TO EVALUATION →'}
+                {loading ? 'CONNECTING...' : newAgent.adapter_type === 'github' && githubStatus !== 'done' ? 'SCAN REPOSITORY FIRST →' : 'REGISTER & PROCEED TO EVALUATION →'}
               </button>
             </div>
           </form>
