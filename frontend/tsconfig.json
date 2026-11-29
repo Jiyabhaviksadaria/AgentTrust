@@ -20,7 +20,14 @@
       {
         "name": "next"
       }
-    ]
+    ],
+    "strictNullChecks": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/ui": ["components/ui/*"],
+      "@/services/*": ["services/*"],
+      "@/store/*": ["store/*"]
+    }
   },
   "include": [
     "next-env.d.ts",

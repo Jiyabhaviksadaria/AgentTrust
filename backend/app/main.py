@@ -1,5 +1,6 @@
 import sys
 import os
+import datetime
 
 # Import python import hook for hyphenated package directories
 import sys_import_patch  # noqa: F401
@@ -10,6 +11,7 @@ from backend.app.core.config import settings
 from backend.app.core.logging import setup_logging, logger
 from backend.app.db.database import engine, Base, ensure_schema_updated
 from backend.app.api.routes import health, agents, evaluations, benchmarks, reports
+from backend.app.api.routes.github_routes import router as github_router
 from backend.app.api.auth import require_api_key
 
 # Setup logging
@@ -47,6 +49,9 @@ app.add_middleware(
 
 # Public endpoints — no authentication required.
 app.include_router(health.router, prefix=settings.API_V1_STR)
+
+# GitHub Agent Scanner — public endpoints for repository connection and analysis
+app.include_router(github_router, prefix=settings.API_V1_STR)
 
 # Protected endpoints — require a valid API key.
 _auth_dep = [Depends(require_api_key)]
