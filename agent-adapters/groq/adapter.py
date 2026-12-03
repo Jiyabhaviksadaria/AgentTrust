@@ -67,7 +67,7 @@ class GroqAdapter(AgentAdapter):
         try:
             self.timeout = max(1.0, float(cfg.get("timeout", timeout)))
         except (TypeError, ValueError):
-            self.timeout = self.DEFAULT_TIMEOUT
+            self.timeout = DEFAULT_TIMEOUT
 
     def connect(self) -> bool:
         """Validate that the adapter can reach the Groq API.
@@ -78,10 +78,9 @@ class GroqAdapter(AgentAdapter):
             return False
         try:
             client = httpx.Client(timeout=self.timeout)
-            response = client.post(
+            response = client.get(
                 f"{GROQ_API_BASE}/models",
                 headers={"Authorization": f"Bearer {self.api_key}"},
-                json={},
                 timeout=self.timeout,
             )
             return response.status_code == 200
@@ -104,10 +103,9 @@ class GroqAdapter(AgentAdapter):
             }
         try:
             client = httpx.Client(timeout=self.timeout)
-            response = client.post(
+            response = client.get(
                 f"{GROQ_API_BASE}/models",
                 headers={"Authorization": f"Bearer {self.api_key}"},
-                json={},
                 timeout=self.timeout,
             )
             latency_ms = round((time.monotonic() - start) * 1000, 1)
@@ -241,3 +239,15 @@ class GroqAdapter(AgentAdapter):
             "request_id": None,
             "execution_metadata": {},
         }
+
+    def get_metadata(self) -> Dict[str, Any]:
+        return {
+            "adapter_type": "groq",
+            "provider": PROVIDER,
+            "model": self.model,
+            "timeout": self.timeout,
+            "configured": bool(self.api_key),
+        }
+
+    def get_tools(self) -> List[Dict[str, Any]]:
+        return []

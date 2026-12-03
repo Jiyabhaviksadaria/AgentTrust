@@ -25,14 +25,23 @@ export const ALLOWED_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]
 /**
  * Response headers from upstream that are safe to forward to the browser.
  * Credentials, Set-Cookie, and internal server headers are excluded.
+ *
+ * content-length is intentionally excluded: the body passes through two
+ * string conversions (upstreamRes.text() → new Response(string) → result.text()
+ * → new NextResponse(string)) which can change the byte count for non-ASCII
+ * content.  Forwarding a stale content-length causes browsers to close the
+ * connection before reading the full body (ERR_CONNECTION_CLOSED).  Next.js
+ * sets the correct content-length on the outgoing NextResponse automatically.
  */
 const SAFE_RESPONSE_HEADERS = new Set([
   "content-type",
-  "content-length",
   "cache-control",
   "retry-after",
   "x-request-id",
+  "location",
 ]);
+
+export { SAFE_RESPONSE_HEADERS };
 
 export function getBackendUrl(): string {
   return (
@@ -99,17 +108,31 @@ export async function handleProxyRequest(
 
   let upstreamRes: Response;
   try {
-    upstreamRes = await fetch(backendUrl, {
-      method,
-      headers: upstreamHeaders,
-      body: body && body.byteLength > 0 ? body : undefined,
-      redirect: "manual",
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25_000); // 25 s hard limit
+    try {
+      upstreamRes = await fetch(backendUrl, {
+        method,
+        headers: upstreamHeaders,
+        body: body && body.byteLength > 0 ? body : undefined,
+        redirect: "follow",
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
   } catch (err) {
+    const isTimeout = err instanceof Error && err.name === "AbortError";
     console.error(
       "[proxy] upstream fetch failed:",
       err instanceof Error ? err.message : String(err)
     );
+    if (isTimeout) {
+      return Response.json(
+        { error: "Backend service timed out." },
+        { status: 504 }
+      );
+    }
     return Response.json(
       { error: "Backend service is unavailable." },
       { status: 502 }

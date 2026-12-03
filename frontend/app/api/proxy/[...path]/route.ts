@@ -19,6 +19,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleProxyRequest } from "../../../../lib/proxy-handler";
 
+// Allow the proxy function up to 30 seconds so upstream cold-starts on
+// Render's free tier (which can take 20–50 s) have time to respond.
+// The upstream fetch has its own 25 s AbortController timeout, so the
+// function always returns before this limit is reached.
+export const maxDuration = 30;
+
 async function handleRequest(
   req: NextRequest,
   { params }: { params: { path: string[] } }

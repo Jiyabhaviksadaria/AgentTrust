@@ -9,6 +9,7 @@ from agent_adapters.local.adapter import LocalAgentAdapter
 from agent_adapters.python.adapter import PythonAgentAdapter
 from agent_adapters.openai.adapter import OpenAIAdapter
 from agent_adapters.gemini.adapter import GeminiAdapter
+from agent_adapters.groq.adapter import GroqAdapter
 from agent_adapters.langgraph.adapter import LangGraphAdapter
 from backend.app.exceptions import ConfigurationError
 

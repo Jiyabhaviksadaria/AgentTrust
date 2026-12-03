@@ -67,7 +67,19 @@ def root():
     return {
         "message": "Welcome to AgentTrust API",
         "docs": "/docs",
-        "health": f"{settings.API_V1_STR}/health",
+        "health": f"{settings.API_V1_STR}/health/",
+    }
+
+
+# Public health endpoint at root path for load balancers / monitoring
+# that expect /health (without the /api/v1 prefix).
+@app.get("/health", tags=["Health"])
+def health_root():
+    """Health check at root path — public, no authentication required."""
+    return {
+        "status": "healthy",
+        "service": "AgentTrust Backend API",
+        "version": "1.0.0"
     }
 
 

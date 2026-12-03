@@ -6,6 +6,7 @@ import {
   getBackendUrl,
   getApiKey,
   isAllowedPath,
+  SAFE_RESPONSE_HEADERS,
 } from "../lib/proxy-handler";
 
 /*
@@ -155,8 +156,15 @@ test("isAllowedPath rejects disallowed paths", () => {
   expect(isAllowedPath("")).toBe(false);
 });
 
-test("ALLOWED_PREFIXES only contains the four expected prefixes", () => {
-  expect(ALLOWED_PREFIXES).toEqual(["/agents", "/evaluations", "/benchmarks", "/reports"]);
+test("ALLOWED_PREFIXES contains the expected allowed prefixes", () => {
+  expect(Array.from(ALLOWED_PREFIXES)).toEqual([
+    "/agents",
+    "/evaluations",
+    "/benchmarks",
+    "/reports",
+    "/github",
+    "/health",
+  ]);
 });
 
 test("ALLOWED_METHODS contains only GET POST PUT PATCH DELETE", () => {
@@ -398,6 +406,21 @@ test("passes upstream 5xx through to the browser without a stack trace", async (
   const res = await handleProxyRequest("GET", "/agents/", "", new Headers(), null);
   expect(res.status).toBe(500);
   expect(await res.text()).toBe("internal error");
+});
+
+test("uses redirect=follow so upstream 307/308 redirects are followed transparently", async () => {
+  setEnv({ AGENTTRUST_API_KEY: "server-secret-key" });
+  const mockFn = vi.fn(async () => jsonResponse(200, { ok: true }));
+  globalThis.fetch = mockFn;
+
+  await handleProxyRequest("GET", "/agents/", "", new Headers(), null);
+
+  const [, init] = mockFn.mock.calls[0] as unknown as [string, RequestInit];
+  expect(init.redirect).toBe("follow");
+});
+
+test("location header is in SAFE_RESPONSE_HEADERS so redirect targets are forwarded", () => {
+  expect(SAFE_RESPONSE_HEADERS.has("location")).toBe(true);
 });
 
 test("maps an unreachable upstream to 502 without leaking a stack trace", async () => {
